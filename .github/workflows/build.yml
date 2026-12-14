@@ -42,6 +42,8 @@ jobs:
               selected = (event.get('inputs') or {}).get('platform') or 'all'
           elif event_name == 'push' and '[macos-only]' in (event.get('head_commit') or {}).get('message', ''):
               selected = 'macos'
+          elif event_name == 'push' and '[windows-only]' in (event.get('head_commit') or {}).get('message', ''):
+              selected = 'windows'
           platforms = {
               'macos': {'os': 'macos-15', 'name': 'macOS universal AU VST3 Standalone',
                         'artifact': 'Liberty-Spectral-Studio-macOS-universal'},
@@ -50,8 +52,8 @@ jobs:
           }
           if selected not in {'all', *platforms}:
               raise SystemExit('Unknown native build platform: ' + selected)
-          # Only the selected entries enter the matrix; no skipped Windows build
-          # is created for a [macos-only] packaging repair.
+          # Platform-specific corrections preserve the other platform's exact,
+          # already qualified binary instead of rebuilding it unnecessarily.
           included = list(platforms.values()) if selected == 'all' else [platforms[selected]]
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
               output.write('native_matrix=' + json.dumps({'include': included}, separators=(',', ':')) + '\n')

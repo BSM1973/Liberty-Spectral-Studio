@@ -82,6 +82,7 @@ target_compile_definitions(LibertySpectralStudio PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0
     JUCE_REPORT_APP_USAGE=0
+    $<$<PLATFORM_ID:Windows>:JUCE_GUI_BASICS_INCLUDE_SCOPED_THREAD_DPI_AWARENESS_SETTER=1>
     $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1>)
 target_link_libraries(LibertySpectralStudio PRIVATE
     juce::juce_audio_utils juce::juce_gui_extra
