@@ -386,28 +386,11 @@ void LibertySpectralProcessor::collectRetiredBuffers()
         [captureHazard](const auto& capture) { return capture.get() != captureHazard; }), retiredCaptures.end());
 }
 
-juce::File LibertySpectralProcessor::stemEngineDirectory()
-{
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-        .getChildFile("LibertyMusicSoftware/SpectralStudio/stem-engine");
-}
-
-bool LibertySpectralProcessor::isStemEngineReady()
-{
-    const auto directory = stemEngineDirectory();
-   #if JUCE_WINDOWS
-    const auto python = directory.getChildFile("venv/Scripts/python.exe");
-   #else
-    const auto python = directory.getChildFile("venv/bin/python");
-   #endif
-    return python.existsAsFile() && directory.getChildFile("stem_engine.py").existsAsFile()
-        && directory.getChildFile("ready.json").existsAsFile();
-}
-
 juce::var LibertySpectralProcessor::getTransportState() const
 {
     auto* capture = activeCapture.load();
-    return object({ { "native", true }, { "version", "0.1.1" }, { "sampleRate", hostSampleRate.load() },
+    return object({ { "native", true }, { "version", JucePlugin_VersionString },
+        { "standalone", wrapperType == wrapperType_Standalone }, { "sampleRate", hostSampleRate.load() },
         { "playing", transport.isPlaying() }, { "position", transport.position() },
         { "capturing", capture != nullptr && !capture->full.load() },
         { "captureFull", capture != nullptr && capture->full.load() },
@@ -432,12 +415,10 @@ juce::var LibertySpectralProcessor::getNativeState() const
     auto* properties = state.getDynamicObject();
     properties->setProperty("sourceName", name);
     properties->setProperty("uiState", juce::JSON::parse(saved));
-    properties->setProperty("stemEngineReady", isStemEngineReady());
     properties->setProperty("hasStoredAudio", hasStoredAudio);
     properties->setProperty("hasStoredReference", hasStoredReference);
     properties->setProperty("restoringAudio", restoring);
     properties->setProperty("restoreError", restoreFailure);
-    properties->setProperty("stemEnginePath", stemEngineDirectory().getFullPathName());
     return state;
 }
 

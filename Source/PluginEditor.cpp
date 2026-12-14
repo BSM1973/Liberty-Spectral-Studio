@@ -12,121 +12,21 @@ juce::var makeObject(std::initializer_list<std::pair<juce::Identifier, juce::var
 }
 }
 
-class LibertySpectralEditor::StemJob final : public juce::Thread
-{
-public:
-    StemJob(LibertySpectralEditor& editor, const juce::var& requestId,
-            juce::MemoryBlock audio, juce::String quality)
-        : Thread("Liberty source separation"), owner(&editor), id(requestId), input(std::move(audio)), qualityMode(std::move(quality)) {}
-
-    ~StemJob() override
-    {
-        signalThreadShouldExit();
-        // The worker observes cancellation while the child runs and between stems.
-        // Join cooperatively; forcibly terminating a C++ thread can corrupt the host.
-        waitForThreadToExit(-1);
-    }
-
-    void cancel() { signalThreadShouldExit(); }
-
-    void run() override
-    {
-        try { runJob(); }
-        catch (const std::exception& error) { finish({}, "Source separation failed: " + juce::String(error.what())); }
-        catch (...) { finish({}, "Source separation failed unexpectedly."); }
-    }
-
-    void runJob()
-    {
-        const auto temporary = juce::File::getSpecialLocation(juce::File::tempDirectory)
-            .getNonexistentChildFile("LibertySpectralSeparation", {}, false);
-        const auto created = temporary.createDirectory();
-        if (created.failed()) { finish({}, "Unable to create the separation working directory."); return; }
-        struct DirectoryCleanup { juce::File directory; ~DirectoryCleanup() { directory.deleteRecursively(); } } guard { temporary };
-        const auto cleanup = [&temporary] { temporary.deleteRecursively(); };
-        const auto inputFile = temporary.getChildFile("input.wav");
-        if (!inputFile.replaceWithData(input.getData(), input.getSize()))
-        {
-            cleanup(); finish({}, "Unable to write the separation input."); return;
-        }
-        input.reset();
-        const auto engine = LibertySpectralProcessor::stemEngineDirectory();
-       #if JUCE_WINDOWS
-        const auto python = engine.getChildFile("venv/Scripts/python.exe");
-       #else
-        const auto python = engine.getChildFile("venv/bin/python");
-       #endif
-        juce::StringArray arguments { python.getFullPathName(), engine.getChildFile("stem_engine.py").getFullPathName(),
-            "--input", inputFile.getFullPathName(), "--output", temporary.getFullPathName(), "--quality", qualityMode };
-        juce::ChildProcess child;
-        // No shell interpolation and no stdout pipe that can fill while the model runs.
-        if (!child.start(arguments, 0))
-        {
-            cleanup(); finish({}, "Unable to start the installed source-separation engine."); return;
-        }
-        const auto deadline = juce::Time::getMillisecondCounterHiRes() + 30.0 * 60.0 * 1000.0;
-        while (child.isRunning())
-        {
-            if (threadShouldExit() || juce::Time::getMillisecondCounterHiRes() > deadline)
-            {
-                child.kill();
-                child.waitForProcessToFinish(2000);
-                cleanup(); finish({}, threadShouldExit() ? "Cancelled" : "Separation exceeded the 30-minute limit.");
-                return;
-            }
-            wait(50);
-        }
-        const auto manifestFile = temporary.getChildFile("result.json");
-        const auto manifest = juce::JSON::parse(manifestFile);
-        if (child.getExitCode() != 0 || !manifest.isObject() || !manifest["stems"].isArray())
-        {
-            const auto details = manifest.getProperty("error", "The source-separation engine returned no valid result.").toString();
-            cleanup(); finish({}, details); return;
-        }
-        juce::Array<juce::var> stems;
-        for (const auto& item : *manifest["stems"].getArray())
-        {
-            if (threadShouldExit()) { cleanup(); finish({}, "Cancelled"); return; }
-            const auto relative = item["file"].toString();
-            const auto stemFile = juce::File::isAbsolutePath(relative) ? juce::File(relative) : temporary.getChildFile(relative);
-            if (!stemFile.isAChildOf(temporary) || !stemFile.existsAsFile() || stemFile.getSize() > 256ll * 1024ll * 1024ll)
-            {
-                cleanup(); finish({}, "The separation engine returned an invalid stem file."); return;
-            }
-            juce::MemoryBlock bytes;
-            if (!stemFile.loadFileAsData(bytes))
-            {
-                cleanup(); finish({}, "Unable to read one of the separated stems."); return;
-            }
-            stems.add(makeObject({ { "name", item["name"] },
-                { "wavBase64", juce::Base64::toBase64(bytes.getData(), bytes.getSize()) } }));
-        }
-        const auto result = makeObject({ { "sampleRate", manifest["sampleRate"] }, { "stems", juce::var(stems) } });
-        cleanup();
-        finish(result, {});
-    }
-
-private:
-    void finish(const juce::var& result, const juce::String& error)
-    {
-        juce::MessageManager::callAsync([safe = owner, requestId = id, result, error]
-        {
-            if (safe != nullptr) safe->respond(requestId, result, error);
-        });
-    }
-
-    juce::Component::SafePointer<LibertySpectralEditor> owner;
-    juce::var id;
-    juce::MemoryBlock input;
-    juce::String qualityMode;
-};
-
 LibertySpectralEditor::LibertySpectralEditor(LibertySpectralProcessor& owner)
-    : AudioProcessorEditor(owner), processor(owner), browser(makeBrowserOptions())
+    : AudioProcessorEditor(owner), processor(owner), browser(makeBrowserOptions()),
+      windowPresentation(*this, owner.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
 {
     setResizable(true, true);
-    setResizeLimits(1100, 720, 3840, 2160);
-    setSize(1500, 920);
+    if (windowPresentation.isStandalone())
+        setResizeLimits(1100, 720, 32768, 32768);
+    else
+        setResizeLimits(1100, 720, 3840, 2160);
+    auto initialSize = juce::Point<int>(1500, 920);
+    if (windowPresentation.isStandalone())
+        if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+            initialSize = { juce::jlimit(1100, 1500, display->userArea.getWidth() - 40),
+                            juce::jlimit(720, 920, display->userArea.getHeight() - 80) };
+    setSize(initialSize.x, initialSize.y);
     addAndMakeVisible(browser);
     browser.setWantsKeyboardFocus(true);
     if (!juce::WebBrowserComponent::areOptionsSupported(makeBrowserOptions()))
@@ -143,7 +43,6 @@ LibertySpectralEditor::LibertySpectralEditor(LibertySpectralProcessor& owner)
 LibertySpectralEditor::~LibertySpectralEditor()
 {
     stopTimer();
-    stemJob.reset();
     fileChooser.reset();
 }
 
@@ -152,6 +51,25 @@ void LibertySpectralEditor::resized()
 {
     browser.setBounds(getLocalBounds());
     browserError.setBounds(getLocalBounds().reduced(40));
+}
+
+juce::var LibertySpectralEditor::withWindowState(juce::var state)
+{
+    windowPresentation.synchronise();
+    if (auto* object = state.getDynamicObject())
+    {
+        object->setProperty("standalone", windowPresentation.isStandalone());
+        object->setProperty("fullscreen", windowPresentation.isFullscreen());
+        object->setProperty("fullscreenTransition", windowPresentation.isTransitioning());
+    }
+    return state;
+}
+
+juce::Result LibertySpectralEditor::setFullscreen(bool enabled)
+{
+    if (fileChooser || juce::Component::getCurrentlyModalComponent() != nullptr)
+        return juce::Result::fail("Close the active dialog before changing fullscreen.");
+    return windowPresentation.setFullscreen(enabled);
 }
 
 bool LibertySpectralEditor::LocalBrowser::pageAboutToLoad(const juce::String& url)
@@ -209,14 +127,20 @@ void LibertySpectralEditor::handleCommand(const juce::var& request)
     const auto command = request["command"].toString();
     const auto arguments = request.hasProperty("args") ? request["args"] : request;
     juce::Result status = juce::Result::ok();
-    if (command == "getState") { respond(id, processor.getNativeState()); return; }
+    if (command == "getState") { respond(id, withWindowState(processor.getNativeState())); return; }
     if (command == "setState") processor.saveInterfaceState(arguments["state"]);
     else if (command == "openAudio") { openAudio(id); return; }
     else if (command == "openProject") { openProject(id); return; }
     else if (command == "saveProject") { saveProject(id, arguments); return; }
     else if (command == "exportAudio") { exportAudio(id, arguments); return; }
-    else if (command == "separateStems") { separateStems(id, arguments); return; }
-    else if (command == "cancelSeparation") { if (stemJob) stemJob->cancel(); }
+    else if (command == "toggleFullscreen") status = setFullscreen(! windowPresentation.isFullscreen());
+    else if (command == "setFullscreen")
+    {
+        if (! arguments["fullscreen"].isBool())
+            status = juce::Result::fail("The fullscreen value must be a boolean.");
+        else
+            status = setFullscreen(static_cast<bool>(arguments["fullscreen"]));
+    }
     else if (command == "loadAudio") status = processor.loadAudio(arguments["wavBase64"].toString(),
         arguments["name"].toString(), arguments["referenceWavBase64"].toString());
     else if (command == "restoreAudio")
@@ -240,7 +164,7 @@ void LibertySpectralEditor::handleCommand(const juce::var& request)
         return;
     }
     else { respond(id, {}, "Unknown native command: " + command); return; }
-    respond(id, status.wasOk() ? processor.getNativeState() : juce::var(), status.failed() ? status.getErrorMessage() : juce::String());
+    respond(id, status.wasOk() ? withWindowState(processor.getNativeState()) : juce::var(), status.failed() ? status.getErrorMessage() : juce::String());
     }
     catch (const std::exception& error) { respond(id, {}, "Native operation failed: " + juce::String(error.what())); }
     catch (...) { respond(id, {}, "The native operation failed unexpectedly."); }
@@ -339,26 +263,9 @@ void LibertySpectralEditor::saveProject(const juce::var& id, const juce::var& ar
         });
 }
 
-void LibertySpectralEditor::separateStems(const juce::var& id, const juce::var& arguments)
-{
-    if (!LibertySpectralProcessor::isStemEngineReady())
-    {
-        respond(id, {}, "The music separation engine is not installed. Run the supplied stem-engine installer first.");
-        return;
-    }
-    if (stemJob && stemJob->isThreadRunning()) { respond(id, {}, "A separation job is already running."); return; }
-    juce::MemoryBlock bytes;
-    const auto decoded = LibertySpectralProcessor::decodeBase64(arguments["wavBase64"].toString(), bytes);
-    if (decoded.failed()) { respond(id, {}, decoded.getErrorMessage()); return; }
-    auto quality = arguments.getProperty("quality", "balanced").toString();
-    if (quality != "fast" && quality != "balanced" && quality != "detailed") quality = "balanced";
-    stemJob = std::make_unique<StemJob>(*this, id, std::move(bytes), quality);
-    stemJob->startThread();
-}
-
 void LibertySpectralEditor::timerCallback()
 {
-    browser.emitEventIfBrowserIsVisible("libertyTransport", processor.getTransportState());
+    browser.emitEventIfBrowserIsVisible("libertyTransport", withWindowState(processor.getTransportState()));
     if (++collectionTick >= 10)
     {
         collectionTick = 0;

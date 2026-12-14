@@ -47,8 +47,6 @@ public:
     void collectRetiredBuffers();
 
     static juce::Result decodeBase64(const juce::String&, juce::MemoryBlock&);
-    static juce::File stemEngineDirectory();
-    static bool isStemEngineReady();
 
 private:
     struct CaptureSession

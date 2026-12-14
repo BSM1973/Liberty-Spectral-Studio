@@ -62,8 +62,6 @@ jobs:
           node-version: '22'
       - name: Test the actual audio processing
         run: node --test tests/*.test.mjs
-      - name: Verify the separation CLI contract
-        run: python3 tests/native_stem_test.py
       - name: Configure native audio checks
         run: cmake -S . -B build-core -DLIBERTY_CORE_TESTS_ONLY=ON -DCMAKE_BUILD_TYPE=Release
       - name: Build native audio checks
@@ -127,8 +125,6 @@ jobs:
           done
           cp README.md dist/stage/Liberty-Spectral-Studio/
           if [ -d docs ]; then cp -R docs dist/stage/Liberty-Spectral-Studio/; fi
-          mkdir -p dist/stage/Liberty-Spectral-Studio/scripts
-          cp scripts/stem_engine.py scripts/install-stem-engine.py dist/stage/Liberty-Spectral-Studio/scripts/
           ditto -c -k --sequesterRsrc --keepParent dist/stage/Liberty-Spectral-Studio dist/Liberty-Spectral-Studio-macOS-universal.zip
       - name: Package Windows binaries
         if: runner.os == 'Windows'
@@ -140,8 +136,6 @@ jobs:
           Copy-Item 'build/LibertySpectralStudio_artefacts/Release/Standalone/Liberty Spectral Studio.exe' $stage
           Copy-Item README.md $stage
           if (Test-Path docs) { Copy-Item docs $stage -Recurse }
-          New-Item -ItemType Directory -Force "$stage/scripts" | Out-Null
-          Copy-Item scripts/stem_engine.py,scripts/install-stem-engine.py "$stage/scripts/"
           Compress-Archive -Path $stage -DestinationPath dist/Liberty-Spectral-Studio-Windows-x64.zip
       - name: Hash the exact distribution archive
         shell: bash

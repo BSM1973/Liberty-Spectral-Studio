@@ -3,12 +3,13 @@ import { icon, logo } from './icons.mjs';
 const messages = {
   fr: {
     projectSource: 'PROJET SOURCE', demoSession: 'Audio démo', fileSession: 'Fichier audio', captureSession: 'Capture audio', source: 'Source', demo: 'Démo', file: 'Fichier', capture: 'Capture', layout: 'Disposition',
-    editLayout: 'Édition spectrale', restoreLayout: 'Restauration de dialogue', separateLayout: 'Séparation musicale', compareLayout: 'Comparaison détaillée',
+    editLayout: 'Édition spectrale', restoreLayout: 'Restauration de dialogue', separateLayout: 'Séparation spectrale', compareLayout: 'Comparaison détaillée',
     undo: 'Annuler', redo: 'Rétablir', bypass: 'Contourner les traitements', settings: 'Préférences', help: 'Aide et raccourcis', snapshotA: 'État A', snapshotB: 'État B',
     fileMenu: 'Fichier', editMenu: 'Édition', viewMenu: 'Affichage', selectionMenu: 'Sélection', layersMenu: 'Calques', processingMenu: 'Traitement', helpMenu: 'Aide',
     tagline: 'Édition spectrale · Restauration audio · Séparation de sources', openAudio: 'Ouvrir un fichier audio…', newProject: 'Nouveau projet', openDemo: 'Ouvrir l’audio de démonstration', exportAudio: 'Exporter l’audio…', saveProject: 'Enregistrer le projet…', openProject: 'Ouvrir un projet…',
     cut: 'Couper', copy: 'Copier', paste: 'Coller', deleteSelection: 'Effacer la sélection', selectAll: 'Tout sélectionner', clearSelection: 'Désélectionner', invertSelection: 'Inverser la sélection',
     toggleBrowser: 'Afficher / masquer le navigateur', toggleInspector: 'Afficher / masquer l’inspecteur', resetLayout: 'Réinitialiser la disposition', duplicateLayer: 'Dupliquer le calque', deleteLayer: 'Supprimer le calque', renameLayer: 'Renommer le calque', mergeLayers: 'Fusionner les calques audibles',
+    enterFullscreen: 'Plein écran', exitFullscreen: 'Quitter le plein écran',
     edit: 'Édition', restore: 'Restauration', separate: 'Séparation', compare: 'Comparaison', closeProject: 'Fermer le projet', newTab: 'Ouvrir un fichier audio',
     browser: 'NAVIGATEUR', modules: 'Modules', presets: 'Préréglages', chain: 'Chaîne', searchModule: 'Rechercher un module…', all: 'Tous', favorites: 'Favoris', recent: 'Récents',
     repairCategory: 'RÉPARATION SPECTRALE', noiseCategory: 'BRUIT ET INTERFÉRENCES', voiceCategory: 'VOIX ET DIALOGUE', separationCategory: 'SÉPARATION', levelCategory: 'NIVEAU ET TIMBRE', utilityCategory: 'UTILITAIRES',
@@ -22,10 +23,9 @@ const messages = {
     preset: 'PRÉRÉGLAGE', defaultPreset: 'Par défaut', addToChain: 'Ajouter à la chaîne', regionProfile: 'Profil de région', selectionProfile: 'SÉLECTION', noProfile: 'Profil disponible après analyse',
     advanced: 'Réglages avancés', target: 'CIBLE', currentSelection: 'Sélection actuelle', activeLayer: 'Calque actif', selectedLayers: 'Calques sélectionnés', projectMix: 'Mixage du projet', entireProject: 'Projet entier',
     reset: 'Réinitialiser', preview: 'Aperçu', apply: 'Appliquer', layerProperties: 'Propriétés du calque', gain: 'Gain', pan: 'Panoramique', displayIntensity: 'Intensité visuelle', invertPolarity: 'Inverser la polarité', color: 'Couleur', referenceLayer: 'Référence originale', audioLayer: 'Calque audio', noLayer: 'Aucun calque sélectionné',
-    sourceType: 'Type de source', music: 'Musique', dialogue: 'Dialogue', components: 'Composantes', sourceAudio: 'Source', targets: 'Cibles', vocals: 'Voix chantées', drums: 'Batterie', bass: 'Basse', piano: 'Piano', guitar: 'Guitare', other: 'Autres instruments', tonal: 'Tonal', transient: 'Transitoires', noise: 'Bruit résiduel', primaryVoice: 'Voix principale', otherVoices: 'Autres voix', ambience: 'Ambiance', effects: 'Effets sonores',
+    sourceType: 'Type de source', music: 'Musique', dialogue: 'Dialogue', components: 'Composantes', sourceAudio: 'Source', targets: 'Cibles', tonal: 'Tonal', transient: 'Transitoires', noise: 'Bruit résiduel', primaryVoice: 'Voix principale', otherVoices: 'Autres voix', ambience: 'Ambiance', effects: 'Effets sonores',
     quality: 'Qualité', fast: 'Rapide', balanced: 'Équilibrée', detailed: 'Détaillée', separationStrength: 'Intensité de séparation', artifactControl: 'Contrôle des artefacts', destination: 'Destination', layerStack: 'Pile de calques', newGroup: 'Nouveau groupe', keepReference: 'Conserver la référence originale', separateAction: 'Séparer',
-    componentsNote: 'Séparation spectrale des composantes tonales, transitoires et résiduelles.', musicNote: 'Le moteur de séparation musicale crée les pistes sélectionnées à partir de l’audio source.', musicUnavailable: 'La séparation musicale nécessite le moteur Demucs. Son installation se configure dans les préférences.', dialogueUnavailable: 'La séparation de plusieurs locuteurs nécessite un modèle dédié. Utilisez Isolation du dialogue pour le traitement de voix disponible.',
-    demucsControls: 'Le réglage Qualité pilote la séparation musicale. Intensité et Artefacts s’appliquent aux composantes spectrales.', componentControlsOnly: 'Réglage réservé à la séparation des composantes spectrales.',
+    componentsNote: 'Séparation spectrale des composantes tonales, transitoires et résiduelles.', dialogueUnavailable: 'La séparation de plusieurs locuteurs n’est pas disponible. Utilisez Isolation du dialogue pour le traitement de voix disponible.',
     original: 'Original', processed: 'Traité', sideBySide: 'Côte à côte', difference: 'Différence', copyAToB: 'Copier A → B', linkedZoom: 'Lier le zoom', levelMatched: 'Niveaux alignés', auditionSelection: 'Écouter la zone', removedContent: 'Contenu retiré', comparisonDetails: 'Détails de la comparaison',
     originalDetail: 'Référence audio conservée avant traitement.', processedDetail: 'État courant après les traitements appliqués.', comparisonNote: 'Les deux vues partagent la sélection actuelle.', listenSelection: 'Écouter la sélection',
     play: 'Lecture', pause: 'Pause', stop: 'Arrêt', rewind: 'Retour au début', loop: 'Boucler la sélection', position: 'POSITION', project: 'PROJET', playSelection: 'Lire la sélection', audition: 'Écoute', normal: 'Normale', output: 'SORTIE', resetPeak: 'Réinitialiser les crêtes',
@@ -37,12 +37,13 @@ const messages = {
   },
   en: {
     projectSource: 'SOURCE PROJECT', demoSession: 'Demo audio', fileSession: 'Audio file', captureSession: 'Audio capture', source: 'Source', demo: 'Demo', file: 'File', capture: 'Capture', layout: 'Layout',
-    editLayout: 'Spectral Editing', restoreLayout: 'Dialogue Restoration', separateLayout: 'Music Separation', compareLayout: 'Detailed Comparison',
+    editLayout: 'Spectral Editing', restoreLayout: 'Dialogue Restoration', separateLayout: 'Spectral Separation', compareLayout: 'Detailed Comparison',
     undo: 'Undo', redo: 'Redo', bypass: 'Bypass processing', settings: 'Preferences', help: 'Help and shortcuts', snapshotA: 'Snapshot A', snapshotB: 'Snapshot B',
     fileMenu: 'File', editMenu: 'Edit', viewMenu: 'View', selectionMenu: 'Selection', layersMenu: 'Layers', processingMenu: 'Processing', helpMenu: 'Help',
     tagline: 'Spectral Editing · Audio Restoration · Source Separation', openAudio: 'Open audio file…', newProject: 'New project', openDemo: 'Open demonstration audio', exportAudio: 'Export audio…', saveProject: 'Save project…', openProject: 'Open project…',
     cut: 'Cut', copy: 'Copy', paste: 'Paste', deleteSelection: 'Delete selection', selectAll: 'Select all', clearSelection: 'Clear selection', invertSelection: 'Invert selection',
     toggleBrowser: 'Show / hide browser', toggleInspector: 'Show / hide inspector', resetLayout: 'Reset layout', duplicateLayer: 'Duplicate layer', deleteLayer: 'Delete layer', renameLayer: 'Rename layer', mergeLayers: 'Merge audible layers',
+    enterFullscreen: 'Enter Full Screen', exitFullscreen: 'Exit Full Screen',
     edit: 'Edit', restore: 'Restore', separate: 'Separate', compare: 'Compare', closeProject: 'Close project', newTab: 'Open audio file',
     browser: 'BROWSER', modules: 'Modules', presets: 'Presets', chain: 'Chain', searchModule: 'Search modules…', all: 'All', favorites: 'Favorites', recent: 'Recent',
     repairCategory: 'SPECTRAL REPAIR', noiseCategory: 'NOISE & INTERFERENCE', voiceCategory: 'VOICE & DIALOGUE', separationCategory: 'SEPARATION', levelCategory: 'LEVEL & TONE', utilityCategory: 'UTILITIES',
@@ -56,10 +57,9 @@ const messages = {
     preset: 'PRESET', defaultPreset: 'Default', addToChain: 'Add to chain', regionProfile: 'Region profile', selectionProfile: 'SELECTION', noProfile: 'Profile available after analysis',
     advanced: 'Advanced settings', target: 'TARGET', currentSelection: 'Current selection', activeLayer: 'Active layer', selectedLayers: 'Selected layers', projectMix: 'Project mix', entireProject: 'Entire project',
     reset: 'Reset', preview: 'Preview', apply: 'Apply', layerProperties: 'Layer properties', gain: 'Gain', pan: 'Pan', displayIntensity: 'Display intensity', invertPolarity: 'Invert polarity', color: 'Color', referenceLayer: 'Original reference', audioLayer: 'Audio layer', noLayer: 'No layer selected',
-    sourceType: 'Source type', music: 'Music', dialogue: 'Dialogue', components: 'Components', sourceAudio: 'Source', targets: 'Targets', vocals: 'Vocals', drums: 'Drums', bass: 'Bass', piano: 'Piano', guitar: 'Guitar', other: 'Other instruments', tonal: 'Tonal', transient: 'Transients', noise: 'Residual noise', primaryVoice: 'Primary voice', otherVoices: 'Other voices', ambience: 'Ambience', effects: 'Sound effects',
+    sourceType: 'Source type', music: 'Music', dialogue: 'Dialogue', components: 'Components', sourceAudio: 'Source', targets: 'Targets', tonal: 'Tonal', transient: 'Transients', noise: 'Residual noise', primaryVoice: 'Primary voice', otherVoices: 'Other voices', ambience: 'Ambience', effects: 'Sound effects',
     quality: 'Quality', fast: 'Fast', balanced: 'Balanced', detailed: 'Detailed', separationStrength: 'Separation strength', artifactControl: 'Artifact control', destination: 'Destination', layerStack: 'Layer stack', newGroup: 'New group', keepReference: 'Keep original reference', separateAction: 'Separate',
-    componentsNote: 'Spectral separation of tonal, transient, and residual components.', musicNote: 'The music separation engine creates the selected stems from the source audio.', musicUnavailable: 'Music separation requires the Demucs engine. Configure its installation in Preferences.', dialogueUnavailable: 'Multiple-speaker separation requires a dedicated model. Use Dialogue Isolation for the available voice processing.',
-    demucsControls: 'Quality controls music separation. Strength and Artifact controls apply to spectral components.', componentControlsOnly: 'This setting applies to spectral component separation.',
+    componentsNote: 'Spectral separation of tonal, transient, and residual components.', dialogueUnavailable: 'Multiple-speaker separation is unavailable. Use Dialogue Isolation for the available voice processing.',
     original: 'Original', processed: 'Processed', sideBySide: 'Side by side', difference: 'Difference', copyAToB: 'Copy A → B', linkedZoom: 'Link zoom', levelMatched: 'Level match', auditionSelection: 'Audition region', removedContent: 'Removed content', comparisonDetails: 'Comparison details',
     originalDetail: 'Audio reference preserved before processing.', processedDetail: 'Current audio after the applied processing.', comparisonNote: 'Both views share the current selection.', listenSelection: 'Audition selection',
     play: 'Play', pause: 'Pause', stop: 'Stop', rewind: 'Return to start', loop: 'Loop selection', position: 'POSITION', project: 'PROJECT', playSelection: 'Play selection', audition: 'Audition', normal: 'Normal', output: 'OUTPUT', resetPeak: 'Reset peak hold',
@@ -126,7 +126,7 @@ function menus() {
     menuItem('capture', 'microphone', 'captureAudio') + menuItem('export', 'download', 'exportAudio', '⌘E') + divider +
     menuItem('save-project', 'save', 'saveProject', '⌘S') + menuItem('open-project', 'folder', 'openProject')) +
     menu('editMenu', menuItem('undo', 'undo', 'undo', '⌘Z') + menuItem('redo', 'redo', 'redo', '⇧⌘Z') + divider + menuItem('cut', 'cut', 'cut', '⌘X') + menuItem('copy', 'copy', 'copy', '⌘C') + menuItem('paste', 'copy', 'paste', '⌘V') + menuItem('delete-selection', 'trash', 'deleteSelection', '⌫')) +
-    menu('viewMenu', menuItem('view', 'compare', 'combined', '', 'data-value="combined"') + menuItem('view', 'wave', 'spectrum', '', 'data-value="spectrum"') + menuItem('view', 'wave', 'waveform', '', 'data-value="waveform"') + divider + menuItem('fit', 'expand', 'fit') + menuItem('fit-selection', 'zoom', 'fitSelection') + divider + `<button type="button" role="menuitem" data-ui-action="toggle-library">${icon('panel', 14)}${label('toggleBrowser')}</button><button type="button" role="menuitem" data-ui-action="toggle-dock">${icon('panel', 14)}${label('toggleInspector')}</button><button type="button" role="menuitem" data-ui-action="reset-layout">${icon('sliders', 14)}${label('resetLayout')}</button>`) +
+    menu('viewMenu', menuItem('view', 'compare', 'combined', '', 'data-value="combined"') + menuItem('view', 'wave', 'spectrum', '', 'data-value="spectrum"') + menuItem('view', 'wave', 'waveform', '', 'data-value="waveform"') + divider + menuItem('fit', 'expand', 'fit') + menuItem('fit-selection', 'zoom', 'fitSelection') + divider + `<button type="button" role="menuitem" data-ui-action="toggle-library">${icon('panel', 14)}${label('toggleBrowser')}</button><button type="button" role="menuitem" data-ui-action="toggle-dock">${icon('panel', 14)}${label('toggleInspector')}</button><button type="button" role="menuitem" data-ui-action="reset-layout">${icon('sliders', 14)}${label('resetLayout')}</button>` + menuItem('fullscreen', 'expand', 'enterFullscreen', 'F11', 'id="fullscreen-menu-item" hidden')) +
     menu('selectionMenu', menuItem('select-all', 'rectangle', 'selectAll', '⌘A') + menuItem('clear-selection', 'close', 'clearSelection', 'Esc') + menuItem('invert-selection', 'rectangle', 'invertSelection') + menuItem('fit-selection', 'zoom', 'fitSelection')) +
     menu('layersMenu', menuItem('add-layer', 'plus', 'addLayer') + menuItem('duplicate-layer', 'copy', 'duplicateLayer') + menuItem('rename-layer', 'edit', 'renameLayer') + menuItem('merge-layers', 'layers', 'mergeLayers') + divider + menuItem('delete-layer', 'trash', 'deleteLayer')) +
     menu('processingMenu', menuItem('preview', 'play', 'preview') + menuItem('apply', 'check', 'apply') + menuItem('add-chain', 'plus', 'addToChain') + divider + menuItem('separate', 'separate', 'separate') + menuItem('guide', 'repair', 'guide')) +
@@ -154,6 +154,7 @@ export function mountUI() {
           <div class="segment header-snapshots" aria-label="A/B"><button type="button" data-action="snapshot" data-value="a" class="active" data-i18n-title="snapshotA">A</button><button type="button" data-action="snapshot" data-value="b" data-i18n-title="snapshotB">B</button></div>
           ${icoButton('bypass','power','bypass','id="bypass-button" class="active"')}
           <div class="segment language-switch" aria-label="Language"><button type="button" data-action="language" data-value="fr" class="active" lang="fr">FR</button><button type="button" data-action="language" data-value="en" lang="en">EN</button></div>
+          ${icoButton('fullscreen','expand','enterFullscreen','id="fullscreen-button" hidden')}
           ${icoButton('settings','settings','settings')}${icoButton('help','help','help')}
         </div>
       </header>
@@ -215,7 +216,7 @@ export function mountUI() {
         <div class="transport-spacer"></div>
         <div class="output-section"><span class="output-label" data-i18n="output">${t('output')}</span><label class="output-gain"><input id="output-gain" type="number" min="-60" max="24" step="0.1" value="0.0" data-control="output-gain" aria-label="Output gain"><span>dB</span></label><div class="output-meters" aria-label="Output meters"><div class="meter-row"><span>L</span><div class="meter-track"><div class="meter-fill" id="meter-left"></div></div></div><div class="meter-row"><span>R</span><div class="meter-track"><div class="meter-fill" id="meter-right"></div></div></div></div><button type="button" class="peak-reset" data-action="reset-peaks" data-i18n-title="resetPeak">PEAK ↺</button></div>
       </footer>
-      <div class="status-bar"><span class="session-badge" id="footer-session-badge">${t('demoSession')}</span><span class="status-divider"></span><span class="status-info">${label('source')} <strong id="status-source">${t('demo')}</strong></span><span class="status-divider"></span><span class="status-info mono" id="status-format">48 kHz · 32 bit</span><span class="status-divider"></span><span class="status-info channels-info" id="status-channels">${t('stereoLabel')}</span><span class="status-divider channels-info"></span><span class="status-message" id="status-message">${t('ready')}</span><button type="button" class="cancel-processing" id="cancel-processing" data-action="cancel-processing" hidden>${label('cancel')}</button><div class="status-actions"><button type="button" data-action="history">${icon('clock',13)}${label('history')}</button><button type="button" data-action="markers">${icon('marker',13)}${label('markers')}</button><button type="button" data-action="batch">${icon('batch',13)}${label('batch')}</button></div><span class="version-tag" id="version-tag">v0.1.1</span></div>
+      <div class="status-bar"><span class="session-badge" id="footer-session-badge">${t('demoSession')}</span><span class="status-divider"></span><span class="status-info">${label('source')} <strong id="status-source">${t('demo')}</strong></span><span class="status-divider"></span><span class="status-info mono" id="status-format">48 kHz · 32 bit</span><span class="status-divider"></span><span class="status-info channels-info" id="status-channels">${t('stereoLabel')}</span><span class="status-divider channels-info"></span><span class="status-message" id="status-message">${t('ready')}</span><button type="button" class="cancel-processing" id="cancel-processing" data-action="cancel-processing" hidden>${label('cancel')}</button><div class="status-actions"><button type="button" data-action="history">${icon('clock',13)}${label('history')}</button><button type="button" data-action="markers">${icon('marker',13)}${label('markers')}</button><button type="button" data-action="batch">${icon('batch',13)}${label('batch')}</button></div><span class="version-tag" id="version-tag">v0.1.2</span></div>
     </div>
     <div class="progress-line" id="progress-line" hidden></div>
     <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
@@ -433,21 +434,20 @@ function layerInspector(state) {
 function separationInspector(state) {
   const separation = state.separation || {mode:'components',source:'mix',quality:'balanced',strength:75,artifact:35,targets:['tonal','transient','noise'],destination:'layers'};
   const mode = separation.mode || 'components';
-  const targets = mode === 'music' ? ['vocals','drums','bass','piano','guitar','other'] : mode === 'dialogue' ? ['primaryVoice','otherVoices','music','ambience','effects'] : ['tonal','transient','noise'];
-  const available = mode === 'components' || mode === 'music' && state.stemEngineReady;
-  const notice = mode === 'components' ? 'componentsNote' : mode === 'music' ? state.stemEngineReady ? 'musicNote' : 'musicUnavailable' : 'dialogueUnavailable';
+  const targets = mode === 'dialogue' ? ['primaryVoice','otherVoices','music','ambience','effects'] : ['tonal','transient','noise'];
+  const available = mode === 'components';
+  const notice = available ? 'componentsNote' : 'dialogueUnavailable';
   const attrs = key => `data-separation-param="${key}"`;
   return `<div class="inspector-scroll"><div class="separation-notice ${available ? '' : 'warning'}">${t(notice)}</div>
-    <div class="parameter-inline"><label for="separation-mode">${t('sourceType')}</label><select id="separation-mode" ${attrs('mode')}>${option('music','music')}${option('dialogue','dialogue')}${option('components','components')}</select></div>
+    <div class="parameter-inline"><label for="separation-mode">${t('sourceType')}</label><select id="separation-mode" ${attrs('mode')}>${option('components','components')}${option('dialogue','dialogue')}</select></div>
     <div class="parameter-inline"><label for="separation-source">${t('sourceAudio')}</label><select id="separation-source" ${attrs('source')}>${option('mix','projectMix')}${option('active','activeLayer')}${option('selection','currentSelection')}</select></div>
     <fieldset class="separation-targets"><legend>${t('targets')}</legend>${targets.map(target=>`<label><input type="checkbox" data-separation-target="${target}" ${(separation.targets || []).includes(target) ? 'checked' : ''}>${t(target)}</label>`).join('')}</fieldset>
     <div class="parameter-inline"><label for="separation-quality">${t('quality')}</label><select id="separation-quality" ${attrs('quality')}>${option('fast','fast')}${option('balanced','balanced')}${option('detailed','detailed')}</select></div>
     <label class="property-row">${t('separationStrength')}<span class="parameter-value"><input type="number" ${attrs('strength')} min="0" max="100" step="1" value="${Number(separation.strength ?? 75)}"><span>%</span></span></label>
     <label class="property-row">${t('artifactControl')}<span class="parameter-value"><input type="number" ${attrs('artifact')} min="0" max="100" step="1" value="${Number(separation.artifact ?? 35)}"><span>%</span></span></label>
-    ${mode === 'music' ? `<p class="module-description-note">${t('demucsControls')}</p>` : ''}
     <div class="parameter-inline"><label for="separation-destination">${t('destination')}</label><select id="separation-destination" ${attrs('destination')}>${option('layers','layerStack')}${option('group','newGroup')}</select></div>
     <label class="parameter-check"><input type="checkbox" ${attrs('keepReference')} ${separation.keepReference !== false ? 'checked' : ''}>${t('keepReference')}</label>
-    ${!available && mode === 'music' ? `<button type="button" class="wide-button" data-action="settings">${icon('settings',14)} ${t('settings')}</button>` : ''}</div>
+    </div>
     <div class="inspector-actions"><button type="button" class="primary-button separation-action" id="separate-button" data-action="separate" ${available && (separation.targets || []).length && !state.busy && state.duration ? '' : 'disabled'}>${t('separateAction')}</button></div>`;
 }
 
@@ -459,7 +459,7 @@ function renderInspector(state, catalog) {
   const workspace = state.workspace || 'restore';
   const module = catalog.find(item => item.id === state.moduleId) || catalog[0];
   const selected = (state.layers || []).find(layer => layer.id === state.activeLayerId);
-  const shapeKey = `${language}|${workspace}|${module?.id}|${JSON.stringify(module?.controls || [])}|${workspace === 'edit' ? `${state.activeLayerId}|${selected?.name}|${selected?.reference}` : ''}|${workspace === 'separate' ? `${state.separation?.mode}|${state.stemEngineReady}` : ''}|${(state.presets || []).length}`;
+  const shapeKey = `${language}|${workspace}|${module?.id}|${JSON.stringify(module?.controls || [])}|${workspace === 'edit' ? `${state.activeLayerId}|${selected?.name}|${selected?.reference}` : ''}|${workspace === 'separate' ? state.separation?.mode : ''}|${(state.presets || []).length}`;
   if (cache.get('inspector-shape') !== shapeKey) {
     const markup = workspace === 'edit' ? layerInspector(state) : workspace === 'separate' ? separationInspector(state) : workspace === 'compare' ? comparisonInspector() : moduleInspector(state,module);
     fragment('inspector-content', markup, shapeKey);
@@ -496,14 +496,10 @@ function renderInspector(state, catalog) {
     const separation = state.separation || {};
     for (const input of document.querySelectorAll('#inspector-content [data-separation-param]')) {
       setValue(input, input.dataset.separationParam === 'keepReference' ? separation.keepReference !== false : separation[input.dataset.separationParam]);
-      if (['strength','artifact'].includes(input.dataset.separationParam)) {
-        input.disabled = separation.mode === 'music';
-        input.title = input.disabled ? t('componentControlsOnly') : '';
-      }
     }
     for (const input of document.querySelectorAll('#inspector-content [data-separation-target]')) setValue(input, (separation.targets || []).includes(input.dataset.separationTarget));
     const button = document.getElementById('separate-button');
-    const available = separation.mode === 'components' || separation.mode === 'music' && state.stemEngineReady;
+    const available = separation.mode === 'components';
     if (button) button.disabled = !available || !(separation.targets || []).length || Boolean(state.busy) || !state.duration;
   }
 }
@@ -607,6 +603,22 @@ export function renderUI(state, catalog = []) {
   bypass.classList.toggle('active',!state.bypass); bypass.setAttribute('aria-pressed',String(Boolean(state.bypass)));
   bypass.title = state.bypass ? (language==='fr'?'Bypass actif — réactiver les traitements':'Bypass active — enable processing') : (language==='fr'?'Traitements actifs — écouter l’original':'Processing active — hear the original');
   bypass.setAttribute('aria-label',bypass.title);
+  const fullscreenKey = state.fullscreen ? 'exitFullscreen' : 'enterFullscreen';
+  for (const button of document.querySelectorAll('[data-action="fullscreen"]')) {
+    button.hidden = !(state.native && state.standalone);
+    button.disabled = Boolean(state.fullscreenPending || state.fullscreenTransition);
+    button.title = t(fullscreenKey);
+    button.setAttribute('aria-label',t(fullscreenKey));
+    if (button.id === 'fullscreen-button') {
+      button.setAttribute('aria-pressed',String(Boolean(state.fullscreen)));
+      button.dataset.i18nTitle = fullscreenKey;
+      fragment(button.id,icon(state.fullscreen ? 'collapse' : 'expand'));
+    } else {
+      const caption = button.querySelector('[data-i18n]');
+      caption.dataset.i18n = fullscreenKey;
+      caption.textContent = t(fullscreenKey);
+    }
+  }
   setValue(document.getElementById('output-gain'), Number(state.outputGain || 0).toFixed(1));
   setValue(document.getElementById('audition-mode'), state.audition || 'normal');
   const historyIndex = state.historyIndex ?? (state.history || []).length - 1;
@@ -726,7 +738,10 @@ function attachLocalInteractions() {
     }
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeMenus();
+    if (event.key === 'Escape') {
+      if (document.querySelector('[data-menu][aria-expanded="true"]')) event.preventDefault();
+      closeMenus();
+    }
     const grip = event.target instanceof Element ? event.target.closest('[data-ui-resize]') : null;
     if (grip && ['ArrowLeft','ArrowRight'].includes(event.key)) {
       event.preventDefault();

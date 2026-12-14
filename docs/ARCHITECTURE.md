@@ -1,4 +1,4 @@
-# Architecture — 0.1.1
+# Architecture — 0.1.2
 
 ## UI and offline engine
 
@@ -24,7 +24,13 @@ The bypass switches the already loaded original and processed signals using a sh
 
 ## Separation
 
-HPSS uses temporal/frequency median estimates and additive masks. The residual is named **Residual**, not an inferred semantic noise class. Classical voice filtering does not identify a speaker. The optional native Demucs adapter launches a separately installed local Python environment without shell interpolation. It receives a temporary WAV and returns a checked manifest and WAV stems. Cached model files are required; inference does not download assets implicitly.
+HPSS uses temporal/frequency median estimates and additive masks. The residual is named **Residual**, not an inferred semantic noise class. Classical voice filtering does not identify a speaker. Separation runs in the existing DSP worker and creates local audio layers. No external separation engine, model installer, or subprocess adapter is distributed.
+
+## Standalone window
+
+The native bridge exposes `standalone` and `fullscreen` in its initial state and transport snapshots. The header button and View menu command are shown only when the native host reports the Standalone capability. `toggleFullscreen` toggles the native application window; `setFullscreen` accepts an explicit boolean for exit through Escape. AU/VST3 hosts do not expose these controls, and the web preview does not use browser fullscreen as a substitute.
+
+The interface uses the native response and subsequent transport snapshots to follow window state, including changes made through operating-system controls. F11 and Control-Command-F request a toggle. Escape closes an open menu or dialog before it can request exit from fullscreen. The operation does not reload the interface or modify the audio session.
 
 ## Validation boundaries
 

@@ -1,4 +1,6 @@
-/* End-to-end checks of the shipped interface and real PCM path. No DSP or UI mocks. */
+/* End-to-end checks of the shipped interface and real PCM path. No DSP mocks.
+   The separate native-window fixture below verifies only the bridge/UI contract,
+   not an operating-system window or native fullscreen animation. */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -6,6 +8,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { encodeWav, decodeWav } from '../web/audio.mjs';
+import { verifyNativeWindowUI } from './native-window-ui.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -417,12 +420,15 @@ try {
     assert.equal(saved, true);
   });
 
-  await step('Gate unavailable models and separate actual short audio into HPSS components', async () => {
+  await step('Remove the external-engine offer and separate actual short audio into HPSS components', async () => {
     await workspace('separate');
-    await page.locator('#separation-mode').selectOption('music');
-    await page.waitForFunction(() => window.liberty.state.separation.mode === 'music');
-    assert.equal(await page.locator('#separate-button').isDisabled(), true, 'Music separation must be gated without the optional model');
-    assert.match(await page.locator('.separation-notice').innerText(), /Demucs/);
+    const modes = await page.locator('#separation-mode option').evaluateAll(options => options.map(option => option.value));
+    assert.equal(modes.includes('music'), false, 'The removed external music engine is still offered');
+    assert.ok(modes.includes('components'), 'Integrated spectral separation is missing');
+    assert.doesNotMatch(await page.locator('.right-dock').innerText(), /Demucs|install-stem-engine|Python/i);
+    await page.locator('.header-controls [data-action="settings"]').click();
+    assert.doesNotMatch(await page.locator('#dialog-content').innerText(), /Demucs|install-stem-engine|Python/i);
+    await page.locator('#app-dialog [data-ui-action="close-dialog"]').click();
     await page.locator('#separation-mode').selectOption('dialogue');
     assert.equal(await page.locator('#separate-button').isDisabled(), true);
     await page.locator('#separation-mode').selectOption('components');
@@ -573,6 +579,9 @@ try {
     await page.evaluate(() => window.__bypassAnalyser.disconnect());
     return { original, processed, originalAgain, ...transportState };
   });
+
+  await step('Verify standalone window controls and hosted-plugin isolation with a simulated native bridge', async () =>
+    verifyNativeWindowUI(browser, url, fixtureBytes.toString('base64')));
 
   await step('Finish without uncaught browser errors', async () => {
     assert.deepEqual(pageErrors, []);

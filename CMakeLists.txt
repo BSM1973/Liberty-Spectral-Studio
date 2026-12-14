@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(LibertySpectralStudio VERSION 0.1.1 LANGUAGES C CXX)
+project(LibertySpectralStudio VERSION 0.1.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -71,6 +71,7 @@ add_custom_command(OUTPUT "${LIBERTY_RESOURCE_HEADER}"
 target_sources(LibertySpectralStudio PRIVATE
     Source/PluginProcessor.cpp Source/PluginProcessor.h
     Source/PluginEditor.cpp Source/PluginEditor.h Source/AudioCore.h
+    Source/StandaloneWindowPresentation.h
     "${LIBERTY_RESOURCE_HEADER}")
 target_include_directories(LibertySpectralStudio PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 juce_generate_juce_header(LibertySpectralStudio)

@@ -2,11 +2,17 @@
 
 Éditeur spectral et outil de restauration audio de **Liberty Music Software**.
 
-La version **0.1.1** reconstruit l’interface des six captures fournies : navigateur de modules à gauche, éditeur central, calques et inspecteur à droite, transport en bas, espaces **Édition / Restauration / Séparation / Comparaison**, français et anglais. Le traitement porte sur les véritables échantillons audio. Le fichier de démonstration est un signal synthétique généré localement, pas une voix enregistrée.
+La version **0.1.2** reconstruit l’interface des six captures fournies : navigateur de modules à gauche, éditeur central, calques et inspecteur à droite, transport en bas, espaces **Édition / Restauration / Séparation / Comparaison**, français et anglais. Le traitement porte sur les véritables échantillons audio. Le fichier de démonstration est un signal synthétique généré localement, pas une voix enregistrée.
 
 ![Interface reconstruite de Liberty Spectral Studio](docs/ui-preview.png)
 
-## Correctifs 0.1.1
+## Nouveautés 0.1.2
+
+- L’application autonome macOS et Windows dispose d’une commande **Affichage → Plein écran** et d’un bouton dans la barre supérieure. La même commande permet de revenir à la fenêtre normale.
+- La séparation intégrée conserve les composantes **tonales, transitoires et résiduelles**, avec leurs réglages de qualité, d’intensité, d’artefacts et de destination.
+- L’option de séparation musicale par moteur externe, sa configuration et ses scripts d’installation ont été retirés. Aucune installation supplémentaire n’est proposée dans le logiciel.
+
+## Correctifs conservés de la version 0.1.1
 
 - Le bouton de bypass bascule immédiatement entre le signal traité et l’original, avec un court fondu, sans arrêt ni remise à zéro du transport. La sélection, la boucle et le gain de sortie restent conservés.
 - Les deux signaux sont conservés dans le rappel de session DAW. Les états de la version précédente restent lisibles.
@@ -33,11 +39,11 @@ Ce sont des compilations de développement. La signature de distribution, la not
 | Traitements | Réparation spectrale, débruitage, ronflement, clics, crépitements, écrêtage, filtres voix, réduction de queues de réverbération, plosives, de-esser, niveau RMS, EQ quatre bandes, gain, normalisation, fondus, gate, canaux et composante continue. |
 | Calques | Gain, panoramique, polarité, visibilité, mute/solo, duplication, ordre, import de référence et mixage. |
 | Séparation intégrée | Composantes tonales, transitoires et résiduelles par masques spectraux HPSS. Les composantes peuvent être recombinées pour retrouver le signal source. |
-| Séparation musicale | Adaptateur pour le moteur optionnel Demucs à six sources ; installation séparée des dépendances et poids. Le bouton reste désactivé si le moteur n’est pas installé. |
 | Écoute | Original, résultat, différence, sélection et boucle. Dans AU/VST3, la préécoute est envoyée à la sortie du plugin. |
 | Projets | Historique audio, annuler/rétablir, préréglages, chaînes, marqueurs et fichiers `.lss` contenant les calques audio. |
 | Export | WAV 16 bits, 24 bits ou 32 bits flottants, plage entière ou sélection, fréquence d’échantillonnage et dithering entier. |
 | Capture | Entrée de l’hôte dans le plugin ; microphone dans l’aperçu navigateur si autorisé. Limite de capture : 60 secondes. |
+| Plein écran | Fenêtre native de l’application autonome macOS et Windows. Le bouton et la commande sont absents des versions AU/VST3 et de l’aperçu navigateur. |
 
 ### Portée des algorithmes
 
@@ -56,7 +62,13 @@ La limite d’import est de 256 Mo de PCM par source, en mono ou stéréo. Les t
 5. Écouter l’original, le résultat ou le contenu retiré ; exporter le WAV.
 6. Utiliser **Enregistrer le projet** pour conserver tous les calques et réglages dans un fichier `.lss`.
 
-Le rappel d’une session DAW conserve le mix chargé, sa référence originale, le bypass et les paramètres d’interface. Le fichier `.lss` est le format de rappel complet des calques, sources et sélections. L’installation d’un moteur musical ne se fait pas implicitement lors d’une opération audio.
+Le rappel d’une session DAW conserve le mix chargé, sa référence originale, le bypass et les paramètres d’interface. Le fichier `.lss` est le format de rappel complet des calques, sources et sélections.
+
+### Plein écran dans l’application autonome
+
+Utiliser **Affichage → Plein écran** ou le bouton d’agrandissement dans la barre supérieure. **F11** bascule le plein écran ; sur macOS, **Ctrl+Cmd+F** est également disponible. **Échap** revient à la fenêtre normale lorsqu’aucun menu ou dialogue n’est ouvert. Le libellé et l’icône du bouton suivent l’état réel de la fenêtre.
+
+Dans un DAW, la fenêtre du plugin reste gérée par l’hôte ; aucune commande de plein écran de l’application autonome n’y est affichée.
 
 ## Développement
 
@@ -96,24 +108,12 @@ cmake --build build --config Release --parallel 3
 
 JUCE **8.0.6** est épinglé à son commit vérifié. Sur macOS, ajouter `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` pour une compilation universelle. Sur Windows, WebView2 et son SDK de compilation sont nécessaires ; le workflow fournit la configuration exacte.
 
-## Moteur de séparation musicale optionnel
+## Vérification
 
-Utiliser Python **3.11 ou 3.12 en 64 bits**, puis exécuter depuis le dossier du projet ou de la distribution :
-
-```bash
-python3 scripts/install-stem-engine.py
-```
-
-Sur Windows, utiliser `py -3.12 scripts/install-stem-engine.py`. L’installateur crée un environnement isolé dans le dossier utilisateur de Liberty Music Software, télécharge les dépendances et les poids officiels, puis vérifie leur chargement. Relancer ensuite le plugin. Les fichiers audio sont traités localement. Le moteur produit voix, batterie, basse, guitare, piano et autres instruments ; guitare/piano restent des sorties expérimentales.
-
-La séparation neuronale est limitée à **300 secondes par entrée** dans cette version. Le moteur intégré de séparation des composantes tonales/transitoires/résiduelles fonctionne sans cette installation.
-
-## Vérification de la version initiale
-
-- **34 tests JavaScript** sur les traitements, les masques de sélection, les codecs WAV et le mixage.
-- **16 contrôles du parcours navigateur**, avec import, traitement de gain mesuré, annulation exacte, export/lecture du WAV, réouverture de projet .lss et séparation HPSS : [rapport](docs/validation/ui-report.json).
-- Tests natifs C++ du transport, des boucles et de la conversion de taux ; **6 tests Python** du contrat de séparation et des erreurs.
-- Une **véritable inférence à six sources** a été exécutée sur un signal synthétique stéréo d’une seconde : [rapport](docs/validation/stem-inference.json). La somme des sorties retrouve le signal d’entrée avec une erreur maximale de `4,56 × 10⁻⁸`. Ce contrôle technique ne constitue pas une qualification musicale de la séparation.
+- Tests JavaScript des traitements, des masques de sélection, des codecs WAV et du mixage.
+- Parcours navigateur avec import, traitement de gain mesuré, annulation exacte, export/lecture du WAV, réouverture de projet `.lss` et séparation HPSS.
+- Contrôles de l’absence de configuration d’un moteur externe et du contrat de plein écran avec un pont natif simulé. Ce dernier contrôle vérifie les commandes et leur affichage ; il ne valide pas une fenêtre macOS ou Windows réelle.
+- Tests natifs C++ du transport, des boucles et de la conversion de fréquence d’échantillonnage.
 
 Les résultats macOS et Windows sont consultables dans Actions. Une réussite de compilation ne remplace pas les essais dans une DAW sur machine physique.
 
@@ -122,13 +122,12 @@ Les résultats macOS et Windows sont consultables dans Actions. Une réussite de
 - `web/` : interface embarquée, éditeur spectral, DSP, codecs WAV, transport et gestion de projet.
 - `Source/` : plugin JUCE, routage audio, capture, rappel de session et pont natif.
 - `tests/` : régressions DSP, I/O, transport C++ et parcours navigateur.
-- `scripts/` : intégration des ressources et moteur de séparation optionnel.
+- `scripts/` : intégration des ressources de l’interface.
 - `docs/reference/` : les six captures de référence fournies par le propriétaire du projet.
 
 ## Dépendances et références
 
 - [JUCE — licence et conditions](https://github.com/juce-framework/JUCE/blob/8.0.6/LICENSE.md) : le framework natif conserve ses propres conditions de licence. Aucune licence commerciale JUCE n’est fournie par ce dépôt.
-- [Demucs — projet et documentation](https://github.com/facebookresearch/demucs) : moteur musical optionnel, sous ses conditions de licence ; le modèle à six sources est expérimental, notamment pour le piano.
 - [Playwright](https://github.com/microsoft/playwright) : tests de développement uniquement.
 
 Le code applicatif original et l’identité Liberty Music Software appartiennent à leur titulaire. La présence publique du dépôt n’ajoute pas de licence de redistribution aux fichiers applicatifs.
