@@ -1,0 +1,48 @@
+{
+  "inferencePerformed": true,
+  "model": "htdemucs_6s",
+  "sampleRate": 44100,
+  "frames": 44100,
+  "maxReconstructionErrorIndependent": 4.563480615615845e-08,
+  "elapsedSeconds": 16.61371881299965,
+  "stems": [
+    {
+      "name": "drums",
+      "frames": 44100,
+      "peak": 0.07017654925584793,
+      "rms": 0.01247694508984794
+    },
+    {
+      "name": "bass",
+      "frames": 44100,
+      "peak": 0.020411234349012375,
+      "rms": 0.0011835050260910077
+    },
+    {
+      "name": "other",
+      "frames": 44100,
+      "peak": 0.34553128480911255,
+      "rms": 0.1306721443389538
+    },
+    {
+      "name": "vocals",
+      "frames": 44100,
+      "peak": 0.00939379446208477,
+      "rms": 0.0013200163239831674
+    },
+    {
+      "name": "guitar",
+      "frames": 44100,
+      "peak": 0.008785026147961617,
+      "rms": 0.001093587925694386
+    },
+    {
+      "name": "piano",
+      "frames": 44100,
+      "peak": 0.009117727167904377,
+      "rms": 0.0011337586682117749
+    }
+  ],
+  "helperSha256": "e4e24ba0e84838c7af26a8f9a9f1759b0d1706e99c9525fd70bf2b769c441cc5",
+  "scope": "One-second synthesized stereo smoke test, not perceptual separation quality qualification."
+}

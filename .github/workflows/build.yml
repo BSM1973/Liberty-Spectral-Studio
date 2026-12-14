@@ -1,0 +1,126 @@
+name: Build and verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spectral-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Audio regression tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test the actual audio processing
+        run: node --test tests/*.test.mjs
+      - name: Verify the separation CLI contract
+        run: python3 tests/native_stem_test.py
+      - name: Configure native audio checks
+        run: cmake -S . -B build-core -DLIBERTY_CORE_TESTS_ONLY=ON -DCMAKE_BUILD_TYPE=Release
+      - name: Build native audio checks
+        run: cmake --build build-core --config Release --parallel 2
+      - name: Run native audio checks
+        run: ctest --test-dir build-core -C Release --output-on-failure
+
+  native:
+    name: ${{ matrix.name }}
+    needs: [verify, interface]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            name: macOS universal AU VST3 Standalone
+            artifact: Liberty-Spectral-Studio-macOS-universal
+          - os: windows-2022
+            name: Windows x64 VST3 Standalone
+            artifact: Liberty-Spectral-Studio-Windows-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install WebView2 build SDK
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.2903.40 -OutputDirectory "$env:GITHUB_WORKSPACE/.webview2" -NonInteractive
+      - name: Configure macOS
+        if: runner.os == 'macOS'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DBUILD_TESTING=OFF
+      - name: Configure Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: cmake -S . -B build -A x64 -DBUILD_TESTING=OFF "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$env:GITHUB_WORKSPACE/.webview2"
+      - name: Build plugins and standalone editor
+        run: cmake --build build --config Release --parallel 3
+      - name: Package macOS bundles
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist/stage/Liberty-Spectral-Studio
+          ditto "build/LibertySpectralStudio_artefacts/Release/AU/Liberty Spectral Studio.component" "dist/stage/Liberty-Spectral-Studio/Liberty Spectral Studio.component"
+          ditto "build/LibertySpectralStudio_artefacts/Release/VST3/Liberty Spectral Studio.vst3" "dist/stage/Liberty-Spectral-Studio/Liberty Spectral Studio.vst3"
+          ditto "build/LibertySpectralStudio_artefacts/Release/Standalone/Liberty Spectral Studio.app" "dist/stage/Liberty-Spectral-Studio/Liberty Spectral Studio.app"
+          cp README.md dist/stage/Liberty-Spectral-Studio/
+          if [ -d docs ]; then cp -R docs dist/stage/Liberty-Spectral-Studio/; fi
+          mkdir -p dist/stage/Liberty-Spectral-Studio/scripts
+          cp scripts/stem_engine.py scripts/install-stem-engine.py dist/stage/Liberty-Spectral-Studio/scripts/
+          ditto -c -k --sequesterRsrc --keepParent dist/stage/Liberty-Spectral-Studio dist/Liberty-Spectral-Studio-macOS-universal.zip
+      - name: Package Windows binaries
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $stage = 'dist/stage/Liberty-Spectral-Studio'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item 'build/LibertySpectralStudio_artefacts/Release/VST3/Liberty Spectral Studio.vst3' $stage -Recurse
+          Copy-Item 'build/LibertySpectralStudio_artefacts/Release/Standalone/Liberty Spectral Studio.exe' $stage
+          Copy-Item README.md $stage
+          if (Test-Path docs) { Copy-Item docs $stage -Recurse }
+          New-Item -ItemType Directory -Force "$stage/scripts" | Out-Null
+          Copy-Item scripts/stem_engine.py,scripts/install-stem-engine.py "$stage/scripts/"
+          Compress-Archive -Path $stage -DestinationPath dist/Liberty-Spectral-Studio-Windows-x64.zip
+      - name: Preserve build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  interface:
+    name: Interface and real audio workflow
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned browser test runner
+        run: npm ci --ignore-scripts
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Exercise the interface and audio workflow
+        run: node tests/ui-smoke.mjs
+      - name: Preserve screenshots and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Liberty-Spectral-Studio-UI-verification
+          path: artifacts/ui/
+          if-no-files-found: warn
+          retention-days: 14

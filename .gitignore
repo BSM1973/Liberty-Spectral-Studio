@@ -1,0 +1,13 @@
+build*/
+dist/
+node_modules/
+artifacts/
+.webview2/
+__pycache__/
+*.pyc
+.DS_Store
+*.lss
+*.wav
+*.aiff
+*.flac
+!tests/fixtures/*.wav

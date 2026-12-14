@@ -1,0 +1,417 @@
+{
+  "results": [
+    {
+      "name": "Boot the real application and analyze the 84-second demonstration",
+      "status": "passed",
+      "durationMs": 9791,
+      "detail": {
+        "duration": 84,
+        "busy": null,
+        "layers": 4,
+        "analysisFrames": 1599,
+        "sampleRate": 48000
+      }
+    },
+    {
+      "name": "Switch through the four workspaces with populated contextual panels",
+      "status": "passed",
+      "durationMs": 2419
+    },
+    {
+      "name": "Switch FR/EN and keep all essential controls on screen at 1100×720",
+      "status": "passed",
+      "durationMs": 858,
+      "detail": {
+        "viewport": {
+          "width": 1100,
+          "height": 720
+        },
+        "scrollWidth": 1100,
+        "elements": [
+          {
+            "selector": ".app-header",
+            "x": 0,
+            "y": 0,
+            "right": 1100,
+            "bottom": 53,
+            "width": 1100,
+            "height": 53,
+            "visible": true
+          },
+          {
+            "selector": ".header-controls",
+            "x": 702.546875,
+            "y": 8.5,
+            "right": 1088,
+            "bottom": 43.5,
+            "width": 385.453125,
+            "height": 35,
+            "visible": true
+          },
+          {
+            "selector": ".project-toolbar",
+            "x": 0,
+            "y": 84,
+            "right": 1100,
+            "bottom": 131,
+            "width": 1100,
+            "height": 47,
+            "visible": true
+          },
+          {
+            "selector": ".workspace-tabs",
+            "x": 706,
+            "y": 88,
+            "right": 1093,
+            "bottom": 126,
+            "width": 387,
+            "height": 38,
+            "visible": true
+          },
+          {
+            "selector": "#main-canvas-wrap",
+            "x": 45,
+            "y": 253,
+            "right": 808,
+            "bottom": 554,
+            "width": 763,
+            "height": 301,
+            "visible": true
+          },
+          {
+            "selector": ".right-dock",
+            "x": 808,
+            "y": 131,
+            "right": 1100,
+            "bottom": 630,
+            "width": 292,
+            "height": 499,
+            "visible": true
+          },
+          {
+            "selector": ".transport",
+            "x": 0,
+            "y": 630,
+            "right": 1100,
+            "bottom": 692,
+            "width": 1100,
+            "height": 62,
+            "visible": true
+          },
+          {
+            "selector": ".status-bar",
+            "x": 0,
+            "y": 692,
+            "right": 1100,
+            "bottom": 720,
+            "width": 1100,
+            "height": 28,
+            "visible": true
+          },
+          {
+            "selector": "#transport-play",
+            "x": 45,
+            "y": 642,
+            "right": 79,
+            "bottom": 680,
+            "width": 34,
+            "height": 38,
+            "visible": true
+          },
+          {
+            "selector": "#output-gain",
+            "x": 830.828125,
+            "y": 647,
+            "right": 887.828125,
+            "bottom": 675,
+            "width": 57,
+            "height": 28,
+            "visible": true
+          },
+          {
+            "selector": "#inspector-content [data-action=\"apply\"]",
+            "x": 1002.671875,
+            "y": 585,
+            "right": 1089,
+            "bottom": 619,
+            "width": 86.328125,
+            "height": 34,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "Navigate comparison panels independently and synchronize their time ranges when linked",
+      "status": "passed",
+      "durationMs": 705,
+      "detail": {
+        "initial": {
+          "panels": [
+            {
+              "start": 0,
+              "end": 36
+            },
+            {
+              "start": 0,
+              "end": 36
+            }
+          ],
+          "main": {
+            "start": 0,
+            "end": 36
+          }
+        },
+        "wheel": {
+          "panels": [
+            {
+              "start": 4.6928348909657345,
+              "end": 31.3595015576324
+            },
+            {
+              "start": 0,
+              "end": 36
+            }
+          ],
+          "main": {
+            "start": 0,
+            "end": 36
+          }
+        },
+        "tool": {
+          "panels": [
+            {
+              "start": 4.6928348909657345,
+              "end": 31.3595015576324
+            },
+            {
+              "start": 9,
+              "end": 27
+            }
+          ],
+          "main": {
+            "start": 0,
+            "end": 36
+          }
+        },
+        "panned": {
+          "panels": [
+            {
+              "start": 4.6928348909657345,
+              "end": 31.3595015576324
+            },
+            {
+              "start": 11.007434944237918,
+              "end": 29.007434944237918
+            }
+          ],
+          "main": {
+            "start": 0,
+            "end": 36
+          }
+        },
+        "synchronized": {
+          "panels": [
+            {
+              "start": 0,
+              "end": 36
+            },
+            {
+              "start": 0,
+              "end": 36
+            }
+          ],
+          "main": {
+            "start": 0,
+            "end": 36
+          }
+        },
+        "movedTogether": {
+          "panels": [
+            {
+              "start": 4.666666666666668,
+              "end": 31.333333333333332
+            },
+            {
+              "start": 4.666666666666668,
+              "end": 31.333333333333332
+            }
+          ],
+          "main": {
+            "start": 4.666666666666668,
+            "end": 31.333333333333332
+          }
+        }
+      }
+    },
+    {
+      "name": "Change module-specific modes, parameters, and a real boolean control",
+      "status": "passed",
+      "durationMs": 683
+    },
+    {
+      "name": "Drag a rectangle in the actual canvas and synchronize its numeric coordinates",
+      "status": "passed",
+      "durationMs": 259,
+      "detail": {
+        "selection": {
+          "start": 6.245353159851302,
+          "end": 24.20074349442379,
+          "low": 138.33304370825707,
+          "high": 3000.0167804351163,
+          "shape": "rectangle"
+        },
+        "start": "00:06.245",
+        "end": "00:24.201",
+        "low": 138,
+        "high": 3000
+      }
+    },
+    {
+      "name": "Import a generated stereo WAV through the file input",
+      "status": "passed",
+      "durationMs": 196,
+      "detail": {
+        "duration": 0.75,
+        "frames": 36000,
+        "channels": 2,
+        "sampleRate": 48000,
+        "layers": 2,
+        "historyIndex": 0
+      }
+    },
+    {
+      "name": "Change visual intensity without changing audible PCM and restore the spectrum",
+      "status": "passed",
+      "durationMs": 205,
+      "detail": {
+        "silent": {
+          "shapeMatches": true,
+          "finite": true,
+          "maxError": 0,
+          "ratio": 1,
+          "sourceRms": 0.11546253791097767,
+          "outputRms": 0.11546253791097767
+        },
+        "restored": {
+          "shapeMatches": true,
+          "finite": true,
+          "maxError": 0,
+          "ratio": 1,
+          "sourceRms": 0.11546253791097767,
+          "outputRms": 0.11546253791097767
+        },
+        "spectrumError": 0
+      }
+    },
+    {
+      "name": "Apply −6 dB through the interface and measure changed PCM",
+      "status": "passed",
+      "durationMs": 262,
+      "detail": {
+        "shapeMatches": true,
+        "finite": true,
+        "maxError": 4.649327367545197e-9,
+        "ratio": 0.5011872337244216,
+        "sourceRms": 0.11546253791097767,
+        "outputRms": 0.057868349974404064
+      }
+    },
+    {
+      "name": "Undo the audio operation and recover the original samples",
+      "status": "passed",
+      "durationMs": 51,
+      "detail": {
+        "shapeMatches": true,
+        "finite": true,
+        "maxError": 0,
+        "ratio": 1,
+        "sourceRms": 0.11546253791097767,
+        "outputRms": 0.11546253791097767
+      }
+    },
+    {
+      "name": "Export a real processed WAV and decode the downloaded samples",
+      "status": "passed",
+      "durationMs": 547,
+      "detail": {
+        "filename": "ui-smoke-restored.wav",
+        "bytes": 288044,
+        "maximumError": 4.649327367545197e-9
+      }
+    },
+    {
+      "name": "Save and recall a user preset through the preset browser",
+      "status": "passed",
+      "durationMs": 1553
+    },
+    {
+      "name": "Gate unavailable models and separate actual short audio into HPSS components",
+      "status": "passed",
+      "durationMs": 1311,
+      "detail": {
+        "layers": [
+          {
+            "name": "Tonal",
+            "muted": false,
+            "channels": 2,
+            "frames": 36000,
+            "finite": true,
+            "energy": 134.28057089511742
+          },
+          {
+            "name": "Transitoires",
+            "muted": false,
+            "channels": 2,
+            "frames": 36000,
+            "finite": true,
+            "energy": 0.18320730417354245
+          },
+          {
+            "name": "Résiduel",
+            "muted": false,
+            "channels": 2,
+            "frames": 36000,
+            "finite": true,
+            "energy": 15.412320737147525
+          }
+        ],
+        "reconstruction": {
+          "shapeMatches": true,
+          "finite": true,
+          "maxError": 7.450580596923828e-9,
+          "ratio": 1.0000000000765452,
+          "sourceRms": 0.057868349974404064,
+          "outputRms": 0.05786834997883361
+        }
+      }
+    },
+    {
+      "name": "Save a real LSS project and reopen its layers, PCM, selection, and parameters",
+      "status": "passed",
+      "durationMs": 1304,
+      "detail": {
+        "filename": "ui-smoke-tone.lss",
+        "layers": 5,
+        "layerError": 0,
+        "mix": {
+          "shapeMatches": true,
+          "finite": true,
+          "maxError": 0,
+          "ratio": 1,
+          "sourceRms": 0.05786834997883361,
+          "outputRms": 0.05786834997883361
+        },
+        "bitDepth": 32,
+        "outputGain": -3
+      }
+    },
+    {
+      "name": "Finish without uncaught browser errors",
+      "status": "passed",
+      "durationMs": 0
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": []
+}
