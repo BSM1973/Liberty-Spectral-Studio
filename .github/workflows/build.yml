@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Native platform to build
+        type: choice
+        required: true
+        default: all
+        options: [all, macos, windows]
 
 permissions:
   contents: read
@@ -17,8 +24,39 @@ jobs:
   verify:
     name: Audio regression tests
     runs-on: ubuntu-24.04
+    outputs:
+      native_matrix: ${{ steps.platforms.outputs.native_matrix }}
     steps:
       - uses: actions/checkout@v4
+      - name: Select native build platforms
+        id: platforms
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          event_name = os.environ['GITHUB_EVENT_NAME']
+          selected = 'all'
+          if event_name == 'workflow_dispatch':
+              selected = (event.get('inputs') or {}).get('platform') or 'all'
+          elif event_name == 'push' and '[macos-only]' in (event.get('head_commit') or {}).get('message', ''):
+              selected = 'macos'
+          platforms = {
+              'macos': {'os': 'macos-15', 'name': 'macOS universal AU VST3 Standalone',
+                        'artifact': 'Liberty-Spectral-Studio-macOS-universal'},
+              'windows': {'os': 'windows-2022', 'name': 'Windows x64 VST3 Standalone',
+                          'artifact': 'Liberty-Spectral-Studio-Windows-x64'},
+          }
+          if selected not in {'all', *platforms}:
+              raise SystemExit('Unknown native build platform: ' + selected)
+          # Only the selected entries enter the matrix; no skipped Windows build
+          # is created for a [macos-only] packaging repair.
+          included = list(platforms.values()) if selected == 'all' else [platforms[selected]]
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              output.write('native_matrix=' + json.dumps({'include': included}, separators=(',', ':')) + '\n')
+          print('Native build platforms: ' + selected)
+          PY
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -38,14 +76,7 @@ jobs:
     needs: [verify, interface]
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: macos-15
-            name: macOS universal AU VST3 Standalone
-            artifact: Liberty-Spectral-Studio-macOS-universal
-          - os: windows-2022
-            name: Windows x64 VST3 Standalone
-            artifact: Liberty-Spectral-Studio-Windows-x64
+      matrix: ${{ fromJSON(needs.verify.outputs.native_matrix) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -90,7 +121,7 @@ jobs:
           ditto "build/LibertySpectralStudio_artefacts/Release/Standalone/Liberty Spectral Studio.app" "dist/stage/Liberty-Spectral-Studio/Liberty Spectral Studio.app"
           for extension in component vst3 app; do
             bundle="dist/stage/Liberty-Spectral-Studio/Liberty Spectral Studio.$extension"
-            lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/Liberty Spectral Studio"
+            lipo "$bundle/Contents/MacOS/Liberty Spectral Studio" -verify_arch arm64 x86_64
             codesign --force --sign - "$bundle"
             codesign --verify --deep --strict --verbose=2 "$bundle"
           done
