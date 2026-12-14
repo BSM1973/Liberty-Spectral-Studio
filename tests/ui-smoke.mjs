@@ -516,6 +516,64 @@ try {
     return { filename: download.suggestedFilename(), layers: saved.layers.length, layerError: restored.layerError, mix, bitDepth: restored.summary.bitDepth, outputGain: restored.summary.outputGain };
   });
 
+  await step('Switch the audible bypass without stopping or resetting selection playback', async () => {
+    const sampleRate = 48000, frames = sampleRate * 3;
+    const tone = Float32Array.from({ length: frames }, (_, i) => 0.25 * Math.sin(2 * Math.PI * 750 * i / sampleRate));
+    const buffer = Buffer.from(encodeWav([tone, tone], sampleRate, 32));
+    await page.locator('#file-input').setInputFiles({ name: 'bypass-tone.wav', mimeType: 'audio/wav', buffer });
+    await page.waitForFunction(() => window.liberty.state.projectName === 'bypass-tone.wav' && !window.liberty.state.busy);
+    await selectModule('gain');
+    await setNumber('gain', -6);
+    await page.locator('#processing-target').selectOption('layer');
+    await page.locator('#inspector-content [data-action="apply"]').click();
+    await page.waitForFunction(() => !window.liberty.state.busy && Math.abs(window.liberty.getMix()[0][16]) < 0.13);
+    await page.locator('#audition-mode').selectOption('normal');
+    await page.locator('#output-gain').fill('0');
+    await page.locator('#output-gain').press('Tab');
+    await page.locator('#bypass-button').click();
+    await page.waitForFunction(() => window.liberty.state.bypass && !window.liberty.state.playing);
+    await page.locator('[data-action="play-selection"]').first().click();
+    await page.waitForFunction(() => window.liberty.state.playing && window.liberty.transport.source);
+    await page.evaluate(() => {
+      const transport = window.liberty.transport;
+      window.__bypassSource = transport.source;
+      window.__bypassStartTime = transport.startTime;
+      window.__bypassAnalyser = transport.context.createAnalyser();
+      window.__bypassAnalyser.fftSize = 4096;
+      transport.gainNode.connect(window.__bypassAnalyser);
+    });
+    const rms = () => page.evaluate(async () => {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const data = new Float32Array(window.__bypassAnalyser.fftSize);
+      window.__bypassAnalyser.getFloatTimeDomainData(data);
+      return Math.sqrt(data.reduce((sum, value) => sum + value * value, 0) / data.length);
+    });
+    const original = await rms();
+    const positionBefore = await page.evaluate(() => window.liberty.state.position);
+    await page.locator('#bypass-button').click();
+    await page.waitForFunction(() => !window.liberty.state.bypass && window.liberty.state.playing);
+    const processed = await rms();
+    await page.locator('#bypass-button').click();
+    await page.waitForFunction(() => window.liberty.state.bypass && window.liberty.state.playing);
+    const originalAgain = await rms();
+    const transportState = await page.evaluate(() => {
+      const transport = window.liberty.transport;
+      return { sameSource: transport.source === window.__bypassSource, sameStartTime: transport.startTime === window.__bypassStartTime, position: window.liberty.state.position, playing: transport.playing, start: transport.startPosition, end: transport.endPosition };
+    });
+    assert.ok(original > 0.1, 'Original audio is not reaching the actual Web Audio output graph');
+    assert.ok(Math.abs(processed / original - 10 ** (-6 / 20)) < 0.035, `Bypass audio ratio ${processed / original}`);
+    assert.ok(Math.abs(originalAgain / original - 1) < 0.035, 'Bypass did not recover original level');
+    assert.equal(transportState.sameSource, true, 'Bypass restarted the audio source');
+    assert.equal(transportState.sameStartTime, true, 'Bypass reset the playback clock');
+    assert.equal(transportState.playing, true);
+    assert.ok(transportState.position > positionBefore, 'Playhead stopped or jumped backwards');
+    assert.equal(transportState.start, 0);
+    assert.equal(transportState.end, 3);
+    await page.locator('[data-action="stop"]').first().click();
+    await page.evaluate(() => window.__bypassAnalyser.disconnect());
+    return { original, processed, originalAgain, ...transportState };
+  });
+
   await step('Finish without uncaught browser errors', async () => {
     assert.deepEqual(pageErrors, []);
     const substantive = consoleErrors.filter(message => !/Failed to load resource:.*404/.test(message));

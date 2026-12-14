@@ -124,15 +124,15 @@ void LibertySpectralProcessor::processBlock(juce::AudioBuffer<float>& buffer, ju
     const auto bypassed = bypassParameter->load() >= 0.5f;
     const auto gain = juce::Decibels::decibelsToGain(gainParameter->load());
     const auto* clip = acquireClip();
-    if (!bypassed && transport.isPlaying() && clip != nullptr)
+    if (transport.isPlaying() && clip != nullptr)
     {
         buffer.clear();
-        transport.render(clip, buffer.getArrayOfWritePointers(), outputs, count, hostSampleRate.load(), gain);
+        transport.render(clip, buffer.getArrayOfWritePointers(), outputs, count, hostSampleRate.load(), gain, bypassed);
     }
     else
     {
         // Consume pending seek requests even while stopped, without modifying input.
-        transport.render(clip, buffer.getArrayOfWritePointers(), outputs, 0, hostSampleRate.load(), gain);
+        transport.render(clip, buffer.getArrayOfWritePointers(), outputs, 0, hostSampleRate.load(), gain, bypassed);
         passThroughGain.setTargetValue(bypassed ? 1.0f : gain);
         for (int frame = 0; frame < count; ++frame)
         {
@@ -223,17 +223,27 @@ void LibertySpectralProcessor::publishClip(std::unique_ptr<liberty::AudioClip> c
     collectRetiredBuffers();
 }
 
-juce::Result LibertySpectralProcessor::loadAudio(const juce::String& encoded, const juce::String& name)
+juce::Result LibertySpectralProcessor::loadAudio(const juce::String& encoded, const juce::String& name,
+                                              const juce::String& referenceEncoded)
 {
-    juce::MemoryBlock bytes;
+    juce::MemoryBlock bytes, referenceBytes;
     const auto decoded = decodeBase64(encoded, bytes);
     if (decoded.failed()) return decoded;
+    if (referenceEncoded.isNotEmpty())
+    {
+        const auto referenceDecoded = decodeBase64(referenceEncoded, referenceBytes);
+        if (referenceDecoded.failed()) return referenceDecoded;
+    }
     cancelPendingUpdate();
-    { const juce::ScopedLock lock(interfaceStateLock); pendingAudioRestore.reset(); pendingStateRestore = false; }
-    return installAudioBytes(std::move(bytes), name);
+    {
+        const juce::ScopedLock lock(interfaceStateLock);
+        pendingAudioRestore.reset(); pendingReferenceRestore.reset(); pendingStateRestore = false;
+    }
+    return installAudioBytes(std::move(bytes), name, std::move(referenceBytes));
 }
 
-juce::Result LibertySpectralProcessor::installAudioBytes(juce::MemoryBlock bytes, const juce::String& name)
+juce::Result LibertySpectralProcessor::installAudioBytes(juce::MemoryBlock bytes, const juce::String& name,
+                                                      juce::MemoryBlock referenceBytes)
 {
     auto stream = std::make_unique<juce::MemoryInputStream>(bytes, false);
     std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(std::move(stream)));
@@ -241,11 +251,21 @@ juce::Result LibertySpectralProcessor::installAudioBytes(juce::MemoryBlock bytes
     std::unique_ptr<liberty::AudioClip> clip;
     const auto read = readClip(*reader, clip);
     if (read.failed()) return read;
+    if (!referenceBytes.isEmpty())
+    {
+        auto referenceStream = std::make_unique<juce::MemoryInputStream>(referenceBytes, false);
+        std::unique_ptr<juce::AudioFormatReader> referenceReader(formats.createReaderFor(std::move(referenceStream)));
+        if (!referenceReader) return juce::Result::fail("The bypass reference is not a supported audio stream.");
+        const auto referenceRead = readClip(*referenceReader, clip->reference);
+        if (referenceRead.failed()) return referenceRead;
+    }
     const auto resolvedName = name.isNotEmpty() ? name : "Edited audio";
     // Host state retains the exact loaded WAV. Encoding/copying is never part of processBlock.
     {
         const juce::ScopedLock lock(interfaceStateLock);
         storedAudio = std::make_shared<const juce::MemoryBlock>(std::move(bytes));
+        storedReferenceAudio = referenceBytes.isEmpty() ? nullptr
+            : std::make_shared<const juce::MemoryBlock>(std::move(referenceBytes));
         sourceName = resolvedName;
         restoreError.clear();
     }
@@ -256,33 +276,36 @@ juce::Result LibertySpectralProcessor::installAudioBytes(juce::MemoryBlock bytes
 juce::Result LibertySpectralProcessor::restoreAudio(juce::var& payload)
 {
     handleUpdateNowIfNeeded();
-    std::shared_ptr<const juce::MemoryBlock> bytes;
+    std::shared_ptr<const juce::MemoryBlock> bytes, referenceBytes;
     juce::String name, error;
     {
         const juce::ScopedLock lock(interfaceStateLock);
-        bytes = storedAudio; name = sourceName; error = restoreError;
+        bytes = storedAudio; referenceBytes = storedReferenceAudio; name = sourceName; error = restoreError;
     }
     if (error.isNotEmpty()) return juce::Result::fail(error);
     if (!bytes || bytes->isEmpty()) return juce::Result::fail("No audio was saved in this host instance.");
     payload = object({ { "name", name }, { "wavBase64", juce::Base64::toBase64(bytes->getData(), bytes->getSize()) },
         { "sampleRate", clipOwner ? clipOwner->sampleRate : hostSampleRate.load() },
         { "duration", clipOwner ? clipOwner->duration() : 0.0 }, { "restoredMix", true } });
+    if (referenceBytes && !referenceBytes->isEmpty())
+        payload.getDynamicObject()->setProperty("referenceWavBase64",
+            juce::Base64::toBase64(referenceBytes->getData(), referenceBytes->getSize()));
     return juce::Result::ok();
 }
 
 void LibertySpectralProcessor::handleAsyncUpdate()
 {
-    std::shared_ptr<const juce::MemoryBlock> bytes;
+    std::shared_ptr<const juce::MemoryBlock> bytes, referenceBytes;
     juce::String name;
     {
         const juce::ScopedLock lock(interfaceStateLock);
         if (!pendingStateRestore) return;
         pendingStateRestore = false;
-        bytes = std::move(pendingAudioRestore); name = sourceName;
+        bytes = std::move(pendingAudioRestore); referenceBytes = std::move(pendingReferenceRestore); name = sourceName;
     }
     if (bytes)
     {
-        const auto result = installAudioBytes(*bytes, name);
+        const auto result = installAudioBytes(*bytes, name, referenceBytes ? *referenceBytes : juce::MemoryBlock());
         if (result.failed())
         {
             const juce::ScopedLock lock(interfaceStateLock);
@@ -384,7 +407,7 @@ bool LibertySpectralProcessor::isStemEngineReady()
 juce::var LibertySpectralProcessor::getTransportState() const
 {
     auto* capture = activeCapture.load();
-    return object({ { "native", true }, { "version", "0.1.0" }, { "sampleRate", hostSampleRate.load() },
+    return object({ { "native", true }, { "version", "0.1.1" }, { "sampleRate", hostSampleRate.load() },
         { "playing", transport.isPlaying() }, { "position", transport.position() },
         { "capturing", capture != nullptr && !capture->full.load() },
         { "captureFull", capture != nullptr && capture->full.load() },
@@ -398,11 +421,12 @@ juce::var LibertySpectralProcessor::getTransportState() const
 juce::var LibertySpectralProcessor::getNativeState() const
 {
     juce::String saved, name, restoreFailure;
-    bool hasStoredAudio = false, restoring = false;
+    bool hasStoredAudio = false, hasStoredReference = false, restoring = false;
     {
         const juce::ScopedLock lock(interfaceStateLock);
         saved = interfaceStateJson; name = sourceName; restoreFailure = restoreError;
-        hasStoredAudio = storedAudio != nullptr; restoring = pendingStateRestore;
+        hasStoredAudio = storedAudio != nullptr; hasStoredReference = storedReferenceAudio != nullptr;
+        restoring = pendingStateRestore;
     }
     auto state = getTransportState();
     auto* properties = state.getDynamicObject();
@@ -410,6 +434,7 @@ juce::var LibertySpectralProcessor::getNativeState() const
     properties->setProperty("uiState", juce::JSON::parse(saved));
     properties->setProperty("stemEngineReady", isStemEngineReady());
     properties->setProperty("hasStoredAudio", hasStoredAudio);
+    properties->setProperty("hasStoredReference", hasStoredReference);
     properties->setProperty("restoringAudio", restoring);
     properties->setProperty("restoreError", restoreFailure);
     properties->setProperty("stemEnginePath", stemEngineDirectory().getFullPathName());
@@ -425,12 +450,12 @@ void LibertySpectralProcessor::saveInterfaceState(const juce::var& state)
 void LibertySpectralProcessor::getStateInformation(juce::MemoryBlock& destination)
 {
     auto state = parameters.copyState();
-    std::shared_ptr<const juce::MemoryBlock> audio;
+    std::shared_ptr<const juce::MemoryBlock> audio, referenceAudio;
     {
         const juce::ScopedLock lock(interfaceStateLock);
         state.setProperty("interface", interfaceStateJson, nullptr);
         state.setProperty("sourceName", sourceName, nullptr);
-        audio = storedAudio;
+        audio = storedAudio; referenceAudio = storedReferenceAudio;
     }
     if (auto xml = state.createXml())
     {
@@ -439,18 +464,20 @@ void LibertySpectralProcessor::getStateInformation(juce::MemoryBlock& destinatio
         destination.reset();
         juce::MemoryOutputStream stream(destination, false);
         stream.write("LSSSTATE", 8);
-        stream.writeInt(1);
+        stream.writeInt(2);
         stream.writeInt(static_cast<int>(xmlBytes));
         stream.writeInt64(audio ? static_cast<juce::int64>(audio->getSize()) : 0);
+        stream.writeInt64(referenceAudio ? static_cast<juce::int64>(referenceAudio->getSize()) : 0);
         stream.write(text.toRawUTF8(), xmlBytes);
         if (audio) stream.write(audio->getData(), audio->getSize());
+        if (referenceAudio) stream.write(referenceAudio->getData(), referenceAudio->getSize());
     }
 }
 
 void LibertySpectralProcessor::setStateInformation(const void* data, int bytes)
 {
     std::unique_ptr<juce::XmlElement> xml;
-    std::shared_ptr<const juce::MemoryBlock> audio;
+    std::shared_ptr<const juce::MemoryBlock> audio, referenceAudio;
     if (data != nullptr && bytes >= 24 && std::memcmp(data, "LSSSTATE", 8) == 0)
     {
         juce::MemoryInputStream stream(data, static_cast<std::size_t>(bytes), false);
@@ -458,14 +485,22 @@ void LibertySpectralProcessor::setStateInformation(const void* data, int bytes)
         const auto version = stream.readInt();
         const auto xmlBytes = stream.readInt();
         const auto audioBytes = stream.readInt64();
-        if (version != 1 || xmlBytes < 1 || audioBytes < 0
+        if (version != 1 && version != 2) return;
+        const auto headerBytes = version == 2 ? 32 : 24;
+        if (bytes < headerBytes) return;
+        const auto referenceBytes = version == 2 ? stream.readInt64() : 0;
+        if (xmlBytes < 1 || audioBytes < 0 || referenceBytes < 0 || (referenceBytes > 0 && audioBytes == 0)
             || static_cast<std::uint64_t>(xmlBytes) > maximumAudioBytes
             || static_cast<std::uint64_t>(audioBytes) > maximumAudioBytes
-            || 24ll + xmlBytes + audioBytes > bytes) return;
+            || static_cast<std::uint64_t>(referenceBytes) > maximumAudioBytes
+            || static_cast<juce::int64>(headerBytes) + xmlBytes + audioBytes + referenceBytes > bytes) return;
         const auto* raw = static_cast<const char*>(data);
-        xml = juce::parseXML(juce::String::fromUTF8(raw + 24, xmlBytes));
+        xml = juce::parseXML(juce::String::fromUTF8(raw + headerBytes, xmlBytes));
         if (audioBytes > 0)
-            audio = std::make_shared<const juce::MemoryBlock>(raw + 24 + xmlBytes, static_cast<std::size_t>(audioBytes));
+            audio = std::make_shared<const juce::MemoryBlock>(raw + headerBytes + xmlBytes, static_cast<std::size_t>(audioBytes));
+        if (referenceBytes > 0)
+            referenceAudio = std::make_shared<const juce::MemoryBlock>(raw + headerBytes + xmlBytes + audioBytes,
+                                                                     static_cast<std::size_t>(referenceBytes));
     }
     else xml = getXmlFromBinary(data, bytes);
     if (xml)
@@ -478,7 +513,9 @@ void LibertySpectralProcessor::setStateInformation(const void* data, int bytes)
                 interfaceStateJson = state.getProperty("interface", "{}").toString();
                 sourceName = state.getProperty("sourceName", "Restored mix.wav").toString();
                 storedAudio = audio;
+                storedReferenceAudio = referenceAudio;
                 pendingAudioRestore = audio;
+                pendingReferenceRestore = referenceAudio;
                 pendingStateRestore = true;
                 restoreError.clear();
             }

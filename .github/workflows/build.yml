@@ -65,6 +65,22 @@ jobs:
         run: cmake -S . -B build -A x64 -DBUILD_TESTING=OFF "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$env:GITHUB_WORKSPACE/.webview2"
       - name: Build plugins and standalone editor
         run: cmake --build build --config Release --parallel 3
+      - name: Record exact source metadata for the Release Center
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          stage = Path('dist/stage/Liberty-Spectral-Studio')
+          stage.mkdir(parents=True, exist_ok=True)
+          platform = os.environ['RUNNER_OS']
+          version = json.loads(Path('package.json').read_text())['version']
+          metadata = {'schema': 1, 'product': 'Liberty Spectral Studio', 'version': version,
+                      'source_repo': os.environ['GITHUB_REPOSITORY'], 'source_sha': os.environ['GITHUB_SHA'],
+                      'build_run': int(os.environ['GITHUB_RUN_ID']), 'platform': platform,
+                      'architecture': 'universal' if platform == 'macOS' else 'x64'}
+          (stage / 'BUILD.json').write_text(json.dumps(metadata, indent=2) + '\n')
+          PY
       - name: Package macOS bundles
         if: runner.os == 'macOS'
         run: |
@@ -72,6 +88,12 @@ jobs:
           ditto "build/LibertySpectralStudio_artefacts/Release/AU/Liberty Spectral Studio.component" "dist/stage/Liberty-Spectral-Studio/Liberty Spectral Studio.component"
           ditto "build/LibertySpectralStudio_artefacts/Release/VST3/Liberty Spectral Studio.vst3" "dist/stage/Liberty-Spectral-Studio/Liberty Spectral Studio.vst3"
           ditto "build/LibertySpectralStudio_artefacts/Release/Standalone/Liberty Spectral Studio.app" "dist/stage/Liberty-Spectral-Studio/Liberty Spectral Studio.app"
+          for extension in component vst3 app; do
+            bundle="dist/stage/Liberty-Spectral-Studio/Liberty Spectral Studio.$extension"
+            lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/Liberty Spectral Studio"
+            codesign --force --sign - "$bundle"
+            codesign --verify --deep --strict --verbose=2 "$bundle"
+          done
           cp README.md dist/stage/Liberty-Spectral-Studio/
           if [ -d docs ]; then cp -R docs dist/stage/Liberty-Spectral-Studio/; fi
           mkdir -p dist/stage/Liberty-Spectral-Studio/scripts
@@ -90,11 +112,25 @@ jobs:
           New-Item -ItemType Directory -Force "$stage/scripts" | Out-Null
           Copy-Item scripts/stem_engine.py,scripts/install-stem-engine.py "$stage/scripts/"
           Compress-Archive -Path $stage -DestinationPath dist/Liberty-Spectral-Studio-Windows-x64.zip
+      - name: Hash the exact distribution archive
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          root = Path('dist')
+          archives = sorted(root.glob('*.zip'))
+          if len(archives) != 1:
+              raise SystemExit('Expected exactly one platform distribution archive')
+          (root / 'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name + '\n' for p in archives))
+          PY
       - name: Preserve build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
 

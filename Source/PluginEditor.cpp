@@ -217,7 +217,8 @@ void LibertySpectralEditor::handleCommand(const juce::var& request)
     else if (command == "exportAudio") { exportAudio(id, arguments); return; }
     else if (command == "separateStems") { separateStems(id, arguments); return; }
     else if (command == "cancelSeparation") { if (stemJob) stemJob->cancel(); }
-    else if (command == "loadAudio") status = processor.loadAudio(arguments["wavBase64"].toString(), arguments["name"].toString());
+    else if (command == "loadAudio") status = processor.loadAudio(arguments["wavBase64"].toString(),
+        arguments["name"].toString(), arguments["referenceWavBase64"].toString());
     else if (command == "restoreAudio")
     {
         juce::var payload;

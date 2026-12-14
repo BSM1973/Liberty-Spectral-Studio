@@ -34,7 +34,8 @@ public:
     juce::var getNativeState() const;
     juce::var getTransportState() const;
     void saveInterfaceState(const juce::var& state);
-    juce::Result loadAudio(const juce::String& wavBase64, const juce::String& name);
+    juce::Result loadAudio(const juce::String& wavBase64, const juce::String& name,
+                          const juce::String& referenceWavBase64 = {});
     juce::Result restoreAudio(juce::var& payload);
     juce::Result openFile(const juce::File&, juce::var& payload);
     juce::Result startCapture();
@@ -64,7 +65,8 @@ private:
     static juce::Result readClip(juce::AudioFormatReader&, std::unique_ptr<liberty::AudioClip>&);
     static juce::Result encodeClip(const liberty::AudioClip&, const juce::String& name, juce::var&);
     void publishClip(std::unique_ptr<liberty::AudioClip>, const juce::String& name);
-    juce::Result installAudioBytes(juce::MemoryBlock, const juce::String& name);
+    juce::Result installAudioBytes(juce::MemoryBlock, const juce::String& name,
+                                  juce::MemoryBlock referenceBytes = {});
     void handleAsyncUpdate() override;
     const liberty::AudioClip* acquireClip() noexcept;
     CaptureSession* acquireCapture() noexcept;
@@ -89,7 +91,8 @@ private:
 
     mutable juce::CriticalSection interfaceStateLock;
     juce::String interfaceStateJson { "{}" };
-    std::shared_ptr<const juce::MemoryBlock> storedAudio, pendingAudioRestore;
+    std::shared_ptr<const juce::MemoryBlock> storedAudio, storedReferenceAudio;
+    std::shared_ptr<const juce::MemoryBlock> pendingAudioRestore, pendingReferenceRestore;
     juce::String restoreError;
     bool pendingStateRestore = false;
 

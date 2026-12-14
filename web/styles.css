@@ -162,7 +162,9 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border-radius: 
 .module-favorite.active .icon { fill: #f0b76820; }
 .guide-card { display: flex; align-items: center; min-width: 0; width: calc(100% - 10px); gap: 10px; margin: 9px 9px 10px 1px; flex: 0 0 auto; height: 55px; padding: 7px 8px; text-align: left; background: #1e2d38; border-color: #354c5c; }
 .guide-card .module-icon { width: 33px; height: 33px; color: var(--accent-bright); }
+.guide-card > span:not(.module-icon) { min-width: 0; flex: 1 1 0; }
 .guide-card > .icon { margin-left: auto; color: #a6bdcc; width: 12px; }
+.guide-card strong, .guide-card small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .guide-card strong { display: block; font-size: 12px; }
 .guide-card small { display: block; font-size: 11px; color: #afbfcc; margin-top: 2px; }
 .resize-edge { position: absolute; width: 5px; top: 0; bottom: 0; cursor: col-resize; z-index: 8; touch-action: none; }

@@ -19,7 +19,7 @@ const state={
   search:'',libraryTab:'modules',filter:'all',comparison:{snapshot:'processed',layout:'side-by-side',linked:true,levelMatched:false,difference:false},profile:[],dirty:false,
   target:'selection',selectionMode:'replace',feather:12,audition:'normal',layerView:'composite',blend:65,timeGrid:true,frequencyGrid:true,
   zoom:{start:0,end:36,low:20,high:24000},separation:{mode:'components',source:'mix',quality:'balanced',strength:75,artifact:35,targets:['tonal','transient','noise'],destination:'layers'},
-  stemEngineReady:false,presets:[...factoryPresets.map((p,i)=>({...p,id:'factory-'+i,factory:true})),...stored('presets',[]).map(p=>({...p,id:p.id||id(),factory:false}))],recent:[],native:isNative,version:'0.1.0',selectedLayerIds:[]
+  stemEngineReady:false,presets:[...factoryPresets.map((p,i)=>({...p,id:'factory-'+i,factory:true})),...stored('presets',[]).map(p=>({...p,id:p.id||id(),factory:false}))],recent:[],native:isNative,version:'0.1.1',selectedLayerIds:[]
 };
 let processor=new Processor(),view,transport,analysis=null,originalAnalysis=null,mix=[],reference=[],audioVersion=0,displayVersion=0,history=[],historyPosition=-1,previewAudio=null,lastPaint=0,sessionTimer=null;
 let batchFiles=[],processingToken=0,clipboard=null;
@@ -30,6 +30,8 @@ function parseTime(value){const parts=String(value).trim().split(':').map(Number
 function status(fr,en){state.status=text(fr,en||fr);const el=$('status-message');if(el)el.textContent=state.status;}
 function render(){renderUI(state,catalog);view?.draw();}
 function renderPosition(data){
+  const bypassChanged=data.bypass!==undefined&&state.bypass!==Boolean(data.bypass);
+  if(data.bypass!==undefined)state.bypass=Boolean(data.bypass);
   if(data.position!==undefined)state.position=data.position;if(data.playing!==undefined)state.playing=data.playing;
   if(data.capturing!==undefined)state.capturing=data.capturing;
   if(data.captureFull&&!state.finishingCapture){state.finishingCapture=true;capture(true).catch(reportError).finally(()=>{state.finishingCapture=false;});}
@@ -38,7 +40,7 @@ function renderPosition(data){
   if(data.outputDb!==undefined&&document.activeElement?.id!=='output-gain'){state.outputGain=data.outputDb;if($('output-gain'))$('output-gain').value=Number(data.outputDb).toFixed(1);}
   if($('time-position'))$('time-position').textContent=formatTime(state.position);
   for(const [key,value]of [['meter-left',data.peakL],['meter-right',data.peakR]])if($(key)&&value!==undefined){const db=20*Math.log10(Math.max(1e-6,value));$(key).style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';}
-  const play=$('transport-play');if(play){const changed=play.getAttribute('aria-pressed')!==String(state.playing);play.classList.toggle('active',state.playing);play.setAttribute('aria-pressed',String(state.playing));if(changed)renderUI(state,catalog);}
+  const play=$('transport-play');if(play){const changed=play.getAttribute('aria-pressed')!==String(state.playing);play.classList.toggle('active',state.playing);play.setAttribute('aria-pressed',String(state.playing));if(changed||bypassChanged)renderUI(state,catalog);}
   if(performance.now()-lastPaint>45){view?.draw();lastPaint=performance.now();}
 }
 transport=new Transport(renderPosition);
@@ -59,7 +61,7 @@ function checkpoint(label){
   state.history=history.map(h=>({label:h.label,date:h.date}));state.historyIndex=historyPosition;state.dirty=true;saveSessionSoon();
 }
 function metadata(){
-  return {version:1,language:state.language,workspace:state.workspace,view:state.view,tool:state.tool,moduleId:state.moduleId,params:state.params,selection:state.selection,zoom:state.zoom,projectName:state.projectName,markers:state.markers,chain:state.chain,groups:state.groups,outputGain:state.outputGain};
+  return {version:1,language:state.language,workspace:state.workspace,view:state.view,tool:state.tool,moduleId:state.moduleId,params:state.params,selection:state.selection,zoom:state.zoom,projectName:state.projectName,markers:state.markers,chain:state.chain,groups:state.groups,outputGain:state.outputGain,bypass:state.bypass};
 }
 function saveSessionSoon(){
   if(!isNative)return;clearTimeout(sessionTimer);sessionTimer=setTimeout(()=>nativeCall('setState',{state:copy(metadata())}).catch(reportError),700);
@@ -83,17 +85,17 @@ function validateAudio(audio){
   if(audio.channels.length>2)throw new Error(text('Importez un fichier mono ou stéréo. Les fichiers multicanaux doivent être convertis explicitement.','Import mono or stereo audio. Multichannel material requires explicit conversion.'));
   if(audio.channels.reduce((sum,c)=>sum+c.byteLength,0)>256*1024*1024)throw new Error(text('Ce fichier dépasse la limite de mémoire de 256 Mo de cette version.','This file exceeds the 256 MB audio-memory limit of this version.'));
 }
-async function installAudio(audio,name,source='file'){
-  validateAudio(audio);await transport.stop();
+async function installAudio(audio,name,source='file',originalAudio=null){
+  validateAudio(audio);if(originalAudio)validateAudio(originalAudio);await transport.stop();
   state.projectName=name;state.sampleRate=audio.sampleRate;state.channelCount=audio.channels.length;state.bitDepth=audio.bitDepth||32;state.duration=audio.channels[0].length/audio.sampleRate;state.sourceMode=source;
-  reference=audio.channels;const working=audio.channels.map(c=>c.slice());
+  reference=originalAudio?(originalAudio.sampleRate===audio.sampleRate?originalAudio.channels:resample(originalAudio.channels,originalAudio.sampleRate,audio.sampleRate)):audio.channels;const working=audio.channels.map(c=>c.slice());
   state.groups=[];state.layers=[freshLayer(text('Référence originale','Original Reference'),reference,{locked:true,mute:true,color:'#a6afb7',reference:true}),freshLayer(source==='demo'?'Dialogue':name.replace(/\.[^.]+$/,''),working)];
   if(source==='demo')state.layers.push(freshLayer(text('Ambiance de la pièce','Room Ambience'),working.map(()=>new Float32Array(0)),{color:'#a88be1'}),freshLayer(text('Bruit isolé','Isolated Noise'),working.map(()=>new Float32Array(0)),{color:'#efb164',mute:true}));
   state.activeLayerId=state.layers[1].id;state.selectedLayerIds=[state.activeLayerId];state.position=source==='demo'?12.52:0;
   state.zoom={start:0,end:Math.min(source==='demo'?36:state.duration,state.duration),low:20,high:audio.sampleRate/2};
   state.selection=source==='demo'?{start:12.26,end:12.86,low:180,high:15500}:{start:0,end:state.duration,low:20,high:audio.sampleRate/2};
   state.markers=source==='demo'?[{time:12.52,label:'Clic'},{time:24.1,label:'Repère'}]:[];
-  state.comparison.snapshot='processed';state.bypass=false;history=[];historyPosition=-1;originalAnalysis=null;previewAudio=null;
+  state.comparison.snapshot='processed';state.bypass=false;history=[];historyPosition=-1;originalAnalysis=null;previewAudio=null;await transport.output(state.outputGain,false);
   await refreshAudio(true);checkpoint(text('Source importée','Source imported'));state.dirty=false;render();
   status(source==='demo'?'Audio synthétique de démonstration · traitements réels':'Audio chargé · prêt',source==='demo'?'Synthetic demonstration audio · real processing':'Audio loaded · ready');
 }
@@ -111,7 +113,7 @@ async function refreshAudio(resetReference=false){
   if(version!==displayVersion)return;
   state.profile=profileForSelection(current);view.setAudio({channels:audible||mix,reference,analysis,originalAnalysis});
   if(state.comparison.layout==='difference')await refreshDifference();
-  if(isNative){const position=state.position;await transport.load(mix,state.sampleRate,`${audioVersion}:mix`);await transport.seek(Math.min(position,state.duration));saveSessionSoon();}
+  if(isNative){const position=state.position;await transport.load(mix,state.sampleRate,`${audioVersion}:mix`,reference);await transport.seek(Math.min(position,state.duration));saveSessionSoon();}
   render();
 }
 async function refreshDifference(){
@@ -148,14 +150,14 @@ async function play(selectionOnly=false){
   if(!state.duration)return;if(state.playing){await transport.stop();render();return;}
   if(selectionOnly)requireSelection();
   let channels=previewAudio||mix;
-  if(state.audition==='original'||state.bypass||state.comparison.snapshot==='original')channels=reference;
+  if(state.audition==='original'||state.comparison.snapshot==='original')channels=reference;
   else if(state.audition==='removed'||state.comparison.difference||state.comparison.layout==='difference')channels=reference.map((c,k)=>Float32Array.from(c,(v,i)=>v-(mix[k]?.[i]||0)));
   if(state.comparison.levelMatched&&channels!==reference){
     const rms=a=>Math.sqrt(a.reduce((sum,c)=>sum+c.reduce((s,v)=>s+v*v,0),0)/Math.max(1,a.reduce((s,c)=>s+c.length,0)));
     const factor=Math.min(10,rms(reference)/Math.max(1e-9,rms(channels)));channels=channels.map(c=>Float32Array.from(c,v=>v*factor));
   }
-  await transport.load(channels,state.sampleRate,`${audioVersion}:${state.audition}:${state.bypass}:${state.comparison.snapshot}:${state.comparison.layout}:${state.comparison.difference}:${state.comparison.levelMatched}:${!!previewAudio}`);
-  await transport.output(state.outputGain,false);
+  await transport.load(channels,state.sampleRate,`${audioVersion}:${state.audition}:${state.comparison.snapshot}:${state.comparison.layout}:${state.comparison.difference}:${state.comparison.levelMatched}:${!!previewAudio}`,reference);
+  await transport.output(state.outputGain,state.bypass);
   await transport.play({start:selectionOnly?state.selection.start:(state.position>=state.duration?0:state.position),end:selectionOnly?state.selection.end:state.duration,loop:state.loop});state.playing=true;render();
 }
 async function applyModule(preview=false,moduleId=state.moduleId,params=state.params[moduleId]){
@@ -253,7 +255,7 @@ async function openProject(file){
     const layers=project.layers.map(({wav,...layer})=>{const audio=decodeWav(fromBase64(wav));if(audio.sampleRate!==project.sampleRate||audio.channels.length>2)throw new Error('Invalid project audio');return {...freshLayer(layer.name,audio.channels),...layer,channels:audio.channels};});
     if(!layers.length)throw new Error('Empty project');
     await transport.stop();Object.assign(state,{language:project.language==='en'?'en':'fr',workspace:project.workspace||'restore',view:project.view||'combined',moduleId:project.moduleId||'repair',projectName:project.projectName,sampleRate:project.sampleRate,duration:Math.max(...layers.map(l=>l.channels[0].length))/project.sampleRate,layers,groups:project.groups||[],params:{...defaults(),...project.params},selection:project.selection,zoom:project.zoom,markers:project.markers||[],chain:project.chain||[],activeLayerId:project.activeLayerId,sourceMode:'file',position:0});
-    state.bitDepth=project.bitDepth||32;state.outputGain=Math.max(-60,Math.min(24,Number(project.outputGain)||0));await transport.output(state.outputGain,false);
+    state.bitDepth=project.bitDepth||32;state.outputGain=Math.max(-60,Math.min(24,Number(project.outputGain)||0));state.bypass=Boolean(project.bypass);await transport.output(state.outputGain,state.bypass);
     reference=project.referenceWav?decodeWav(fromBase64(project.referenceWav)).channels:layers.find(l=>l.reference)?.channels||layers[0].channels;state.channelCount=reference.length;history=[];historyPosition=-1;originalAnalysis=null;await refreshAudio(true);checkpoint(text('Projet ouvert','Project opened'));state.dirty=false;
   });
 }
@@ -359,7 +361,7 @@ async function action(name,element){
     case 'comparison-snapshot':state.comparison.snapshot=value;state.audition=value==='original'?'original':'normal';previewAudio=null;await transport.stop();render();return;
     case 'snapshot':state.comparison.snapshot=value==='a'?'original':'processed';state.audition=value==='a'?'original':'normal';await transport.stop();render();return;
     case 'copy-a-b':{const layer=activeLayer();if(layer&&!layer.locked){layer.channels=reference.map(c=>c.slice());checkpoint(text('Copie de l’original','Copy original'));await refreshAudio();}return;}
-    case 'bypass':state.bypass=!state.bypass;await transport.output(state.outputGain,state.bypass);await transport.stop();render();return;
+    case 'bypass':{const bypass=!state.bypass;await transport.output(state.outputGain,bypass);state.bypass=bypass;status(bypass?'Bypass actif · écoute de l’original':'Traitements réactivés',bypass?'Bypass active · original audio':'Processing enabled');render();saveSessionSoon();return;}
     case 'undo':return undo(-1);case 'redo':return undo(1);
     case 'language':state.language=value==='en'?'en':'fr';save('language',state.language);render();return;
     case 'settings':return settingsDialog();case 'help':showDialog('Liberty Spectral Studio',`<div class="dialog-form"><h3>${text('Édition audio réelle','Real audio editing')}</h3><p>${text('1. Importez un fichier. 2. Délimitez la zone. 3. Choisissez un module et ses réglages. 4. Écoutez l’aperçu. 5. Appliquez puis exportez.','1. Import a file. 2. Select a region. 3. Choose a module and settings. 4. Preview. 5. Apply and export.')}</p><p>Space : ${text('lecture','play')} · Ctrl/Cmd+Z : ${text('annuler','undo')} · Ctrl/Cmd+O : ${text('ouvrir','open')} · Ctrl/Cmd+S : ${text('projet','project')}</p><p>${text('L’audio de démonstration est synthétique. Tous les traitements activés modifient réellement ses échantillons.','Demonstration audio is synthetic. All enabled processing actually modifies samples.')}</p></div>`);return;
@@ -510,7 +512,7 @@ async function initialize(){
     if(isNative){
       const native=await nativeCall('getState');state.stemEngineReady=Boolean(native.stemEngineReady);
       if(native.hasStoredAudio){
-        const restored=await nativeCall('restoreAudio');if(restored?.wavBase64){await installAudio(decodeWav(fromBase64(restored.wavBase64)),restored.name||'Session.wav','file');if(native.uiState){const ui=typeof native.uiState==='string'?JSON.parse(native.uiState):native.uiState;state.params={...defaults(),...ui.params};for(const k of ['language','workspace','view','moduleId','selection','zoom','projectName','markers','chain','outputGain'])if(ui[k]!==undefined)state[k]=ui[k];render();}return;}
+        const restored=await nativeCall('restoreAudio');if(restored?.wavBase64){await installAudio(decodeWav(fromBase64(restored.wavBase64)),restored.name||'Session.wav','file',restored.referenceWavBase64?decodeWav(fromBase64(restored.referenceWavBase64)):null);if(native.uiState){const ui=typeof native.uiState==='string'?JSON.parse(native.uiState):native.uiState;state.params={...defaults(),...ui.params};for(const k of ['language','workspace','view','moduleId','selection','zoom','projectName','markers','chain','outputGain'])if(ui[k]!==undefined)state[k]=ui[k];}state.outputGain=Number(native.outputDb)||0;state.bypass=Boolean(native.bypass);await transport.output(state.outputGain,state.bypass);render();return;}
       }
     }
     await busy(text('Analyse de l’audio de démonstration…','Analyzing demonstration audio…'),()=>installAudio(createDemo(),'Dialogue_Restoration_Demo.wav','demo'));

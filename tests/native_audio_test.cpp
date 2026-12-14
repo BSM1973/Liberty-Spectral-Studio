@@ -60,7 +60,64 @@ int main()
         check(near(looped[0], looped[26460]) && near(looped[0], looped[52920]),
               "600 ms selection loops must retain exact frame boundaries at 44.1 kHz");
 
-        std::cout << "Native audio: stereo, selection loop, seek, resampling, mono and finite-output checks passed.\n";
+        // Different rates/channel layouts prove that bypass reads the original
+        // at the same time position, rather than replaying or muting the clip.
+        liberty::AudioClip pairedClip;
+        pairedClip.sampleRate = 48000.0;
+        pairedClip.channels.resize(2, std::vector<float>(48000));
+        for (std::size_t i = 0; i < pairedClip.frames(); ++i)
+        {
+            pairedClip.channels[0][i] = 0.25f * static_cast<float>(i / pairedClip.sampleRate);
+            pairedClip.channels[1][i] = -pairedClip.channels[0][i];
+        }
+        pairedClip.reference = std::make_unique<liberty::AudioClip>();
+        pairedClip.reference->sampleRate = 24000.0;
+        pairedClip.reference->channels.resize(1, std::vector<float>(24000));
+        for (std::size_t i = 0; i < pairedClip.reference->frames(); ++i)
+            pairedClip.reference->channels[0][i] = static_cast<float>(i / pairedClip.reference->sampleRate);
+        liberty::PreviewTransport bypassTransport;
+        std::vector<float> bypassLeft(480), bypassRight(480);
+        float* bypassOutput[] {bypassLeft.data(), bypassRight.data()};
+        bypassTransport.play(0.1, 0.2, true);
+        bypassTransport.render(&pairedClip, bypassOutput, 2, 480, 48000.0, 0.5f, false);
+        check(near(bypassLeft.back(), (0.1 + 479.0 / 48000.0) * 0.25 * 0.5), "processed preview and output gain");
+        check(near(bypassRight.back(), -bypassLeft.back()), "processed stereo channels are preserved");
+        check(near(bypassTransport.position(), 0.11, 1.0e-9), "processed playback advances normally");
+
+        bypassTransport.render(&pairedClip, bypassOutput, 2, 480, 48000.0, 0.5f, true);
+        check(bypassLeft.front() > 0.11 * 0.25 * 0.5 && bypassLeft.front() < 0.11 * 0.5,
+              "bypass transition crossfades rather than producing a discontinuity");
+        check(near(bypassLeft.back(), (0.11 + 479.0 / 48000.0) * 0.5),
+              "bypass must read the actual original with its own sample rate and retain output gain");
+        check(near(bypassRight.back(), bypassLeft.back()), "mono reference feeds both preview outputs");
+        check(bypassTransport.isPlaying() && near(bypassTransport.position(), 0.12, 1.0e-9),
+              "activating bypass must not stop, restart or seek the transport");
+
+        bypassTransport.render(&pairedClip, bypassOutput, 2, 480, 48000.0, 0.5f, false);
+        check(near(bypassLeft.back(), (0.12 + 479.0 / 48000.0) * 0.25 * 0.5)
+              && near(bypassRight.back(), -bypassLeft.back()), "disabling bypass returns to processed audio");
+        check(near(bypassTransport.position(), 0.13, 1.0e-9), "disabling bypass keeps playback position continuous");
+
+        bypassTransport.seek(0.199);
+        bypassTransport.render(&pairedClip, bypassOutput, 2, 480, 48000.0, 0.5f, true);
+        check(near(bypassLeft.front(), 0.199 * 0.5) && near(bypassLeft[48], 0.1 * 0.5),
+              "bypassed preview must preserve exact selection loop boundaries");
+        check(near(bypassTransport.position(), 0.109, 1.0e-9), "loop position survives bypass");
+
+        pairedClip.reference->channels[0].resize(2400); // 100 ms original, 1 s processed timeline.
+        bypassTransport.play(0.2, 0.3, false);
+        bypassTransport.render(&pairedClip, bypassOutput, 2, 480, 48000.0, 0.5f, true);
+        check(near(bypassLeft.front(), 0.0) && near(bypassLeft.back(), 0.0)
+              && bypassTransport.isPlaying() && near(bypassTransport.position(), 0.21, 1.0e-9),
+              "short reference is silent after its end without shortening the processed timeline");
+
+        pairedClip.reference.reset();
+        bypassTransport.play(0.1, 0.2, false);
+        bypassTransport.render(&pairedClip, bypassOutput, 2, 480, 48000.0, 0.5f, true);
+        check(near(bypassLeft.back(), (0.1 + 479.0 / 48000.0) * 0.25 * 0.5),
+              "legacy clips without a reference remain audible when bypass is enabled");
+
+        std::cout << "Native audio: stereo, selection loop, seek, resampling, mono, finite output and continuous original/processed bypass passed.\n";
         return EXIT_SUCCESS;
     }
     catch (const std::exception& error)

@@ -1,4 +1,4 @@
-# Architecture — 0.1.0
+# Architecture — 0.1.1
 
 ## UI and offline engine
 
@@ -10,7 +10,7 @@ The native editor embeds the actual files in `web/` through a generated resource
 
 ## Audio routing
 
-The browser preview uses Web Audio for local audition. The native bridge sends rendered float WAV to a C++ clip player; its output reaches the AU/VST3 output bus. The native input passes through when preview playback is stopped. Capture records the incoming host stream into a bounded preallocated buffer.
+The browser preview uses Web Audio for local audition. The native bridge sends rendered and original float WAVs to a C++ clip player; its output reaches the AU/VST3 output bus. The native input passes through when preview playback is stopped. Capture records the incoming host stream into a bounded preallocated buffer.
 
 The audio callback performs no file I/O, model inference, JavaScript execution or heap allocation. Transport snapshots, playback flags and capture counters coordinate the message and audio threads. Expensive decoding and rendering take place away from the callback. A file/hardware sample-rate mismatch is supported by the native player's interpolation; exported sample-rate conversion uses a windowed-sinc offline resampler.
 
@@ -18,7 +18,9 @@ The audio callback performs no file I/O, model inference, JavaScript execution o
 
 UI preferences and user presets use local storage in the web view. PCM is retained in memory and explicit `.lss` project files; no audio is uploaded. The undo history holds immutable buffer references and is bounded to twelve states and an approximate 256 MiB budget, retaining at least two states. A single stereo source may use up to 256 MiB; working copies, FFT intermediates and history require additional memory.
 
-DAW state stores native parameters, the current interface metadata and the loaded preview mix. A complete multi-layer project is restored from `.lss`; the host-state mix alone cannot recreate pre-render layers or recover a previous original reference.
+DAW state stores native parameters, interface metadata, the loaded preview mix and its original reference. The v2 state container remains compatible with v1. A complete multi-layer project is restored from `.lss`; a rendered host-state mix cannot recreate all pre-render layers.
+
+The bypass switches the already loaded original and processed signals using a short crossfade while retaining the same transport clock, selected region and loop. No clip upload or playback restart is performed when toggling. The browser uses synchronized Web Audio sources; the native callback reads the two immutable buffers under the existing lifetime guard.
 
 ## Separation
 

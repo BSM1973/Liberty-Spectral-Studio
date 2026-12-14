@@ -3,7 +3,7 @@
     {
       "name": "Boot the real application and analyze the 84-second demonstration",
       "status": "passed",
-      "durationMs": 9791,
+      "durationMs": 9840,
       "detail": {
         "duration": 84,
         "busy": null,
@@ -15,12 +15,12 @@
     {
       "name": "Switch through the four workspaces with populated contextual panels",
       "status": "passed",
-      "durationMs": 2419
+      "durationMs": 2488
     },
     {
       "name": "Switch FR/EN and keep all essential controls on screen at 1100×720",
       "status": "passed",
-      "durationMs": 858,
+      "durationMs": 953,
       "detail": {
         "viewport": {
           "width": 1100,
@@ -144,7 +144,7 @@
     {
       "name": "Navigate comparison panels independently and synchronize their time ranges when linked",
       "status": "passed",
-      "durationMs": 705,
+      "durationMs": 709,
       "detail": {
         "initial": {
           "panels": [
@@ -247,7 +247,7 @@
     {
       "name": "Change module-specific modes, parameters, and a real boolean control",
       "status": "passed",
-      "durationMs": 683
+      "durationMs": 710
     },
     {
       "name": "Drag a rectangle in the actual canvas and synchronize its numeric coordinates",
@@ -283,7 +283,7 @@
     {
       "name": "Change visual intensity without changing audible PCM and restore the spectrum",
       "status": "passed",
-      "durationMs": 205,
+      "durationMs": 218,
       "detail": {
         "silent": {
           "shapeMatches": true,
@@ -307,7 +307,7 @@
     {
       "name": "Apply −6 dB through the interface and measure changed PCM",
       "status": "passed",
-      "durationMs": 262,
+      "durationMs": 297,
       "detail": {
         "shapeMatches": true,
         "finite": true,
@@ -320,7 +320,7 @@
     {
       "name": "Undo the audio operation and recover the original samples",
       "status": "passed",
-      "durationMs": 51,
+      "durationMs": 66,
       "detail": {
         "shapeMatches": true,
         "finite": true,
@@ -333,7 +333,7 @@
     {
       "name": "Export a real processed WAV and decode the downloaded samples",
       "status": "passed",
-      "durationMs": 547,
+      "durationMs": 577,
       "detail": {
         "filename": "ui-smoke-restored.wav",
         "bytes": 288044,
@@ -343,12 +343,12 @@
     {
       "name": "Save and recall a user preset through the preset browser",
       "status": "passed",
-      "durationMs": 1553
+      "durationMs": 1677
     },
     {
       "name": "Gate unavailable models and separate actual short audio into HPSS components",
       "status": "passed",
-      "durationMs": 1311,
+      "durationMs": 1530,
       "detail": {
         "layers": [
           {
@@ -389,7 +389,7 @@
     {
       "name": "Save a real LSS project and reopen its layers, PCM, selection, and parameters",
       "status": "passed",
-      "durationMs": 1304,
+      "durationMs": 1350,
       "detail": {
         "filename": "ui-smoke-tone.lss",
         "layers": 5,
@@ -404,6 +404,22 @@
         },
         "bitDepth": 32,
         "outputGain": -3
+      }
+    },
+    {
+      "name": "Switch the audible bypass without stopping or resetting selection playback",
+      "status": "passed",
+      "durationMs": 2470,
+      "detail": {
+        "original": 0.17677669391406445,
+        "processed": 0.08864059248054011,
+        "originalAgain": 0.17642080087981593,
+        "sameSource": true,
+        "sameStartTime": true,
+        "position": 0.432,
+        "playing": true,
+        "start": 0,
+        "end": 3
       }
     },
     {

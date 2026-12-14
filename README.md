@@ -2,9 +2,16 @@
 
 Éditeur spectral et outil de restauration audio de **Liberty Music Software**.
 
-La version **0.1.0** reconstruit l’interface des six captures fournies : navigateur de modules à gauche, éditeur central, calques et inspecteur à droite, transport en bas, espaces **Édition / Restauration / Séparation / Comparaison**, français et anglais. Le traitement porte sur les véritables échantillons audio. Le fichier de démonstration est un signal synthétique généré localement, pas une voix enregistrée.
+La version **0.1.1** reconstruit l’interface des six captures fournies : navigateur de modules à gauche, éditeur central, calques et inspecteur à droite, transport en bas, espaces **Édition / Restauration / Séparation / Comparaison**, français et anglais. Le traitement porte sur les véritables échantillons audio. Le fichier de démonstration est un signal synthétique généré localement, pas une voix enregistrée.
 
 ![Interface reconstruite de Liberty Spectral Studio](docs/ui-preview.png)
+
+## Correctifs 0.1.1
+
+- Le bouton de bypass bascule immédiatement entre le signal traité et l’original, avec un court fondu, sans arrêt ni remise à zéro du transport. La sélection, la boucle et le gain de sortie restent conservés.
+- Les deux signaux sont conservés dans le rappel de session DAW. Les états de la version précédente restent lisibles.
+- Le titre et le sous-titre du Guide de réparation restent dans leur bouton, y compris avec une interface agrandie.
+- Les archives natives contiennent leur version, le commit source, le run de compilation et un contrôle SHA-256 pour leur import dans le Liberty Release Center, sans recompilation de distribution.
 
 ## Télécharger une compilation
 
@@ -49,7 +56,7 @@ La limite d’import est de 256 Mo de PCM par source, en mono ou stéréo. Les t
 5. Écouter l’original, le résultat ou le contenu retiré ; exporter le WAV.
 6. Utiliser **Enregistrer le projet** pour conserver tous les calques et réglages dans un fichier `.lss`.
 
-Le rappel d’une session DAW conserve le mix chargé et les paramètres d’interface. Le fichier `.lss` est le format de rappel complet des calques, sources et sélections. L’installation d’un moteur musical ne se fait pas implicitement lors d’une opération audio.
+Le rappel d’une session DAW conserve le mix chargé, sa référence originale, le bypass et les paramètres d’interface. Le fichier `.lss` est le format de rappel complet des calques, sources et sélections. L’installation d’un moteur musical ne se fait pas implicitement lors d’une opération audio.
 
 ## Développement
 
@@ -104,7 +111,7 @@ La séparation neuronale est limitée à **300 secondes par entrée** dans cette
 ## Vérification de la version initiale
 
 - **34 tests JavaScript** sur les traitements, les masques de sélection, les codecs WAV et le mixage.
-- **15 contrôles du parcours navigateur**, avec import, traitement de gain mesuré, annulation exacte, export/lecture du WAV, réouverture de projet .lss et séparation HPSS : [rapport](docs/validation/ui-report.json).
+- **16 contrôles du parcours navigateur**, avec import, traitement de gain mesuré, annulation exacte, export/lecture du WAV, réouverture de projet .lss et séparation HPSS : [rapport](docs/validation/ui-report.json).
 - Tests natifs C++ du transport, des boucles et de la conversion de taux ; **6 tests Python** du contrat de séparation et des erreurs.
 - Une **véritable inférence à six sources** a été exécutée sur un signal synthétique stéréo d’une seconde : [rapport](docs/validation/stem-inference.json). La somme des sorties retrouve le signal d’entrée avec une erreur maximale de `4,56 × 10⁻⁸`. Ce contrôle technique ne constitue pas une qualification musicale de la séparation.
 
