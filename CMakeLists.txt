@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(LibertySpectralStudio VERSION 0.1.2 LANGUAGES C CXX)
+project(LibertySpectralStudio VERSION 0.1.3 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -41,12 +41,20 @@ if(APPLE)
     list(APPEND LIBERTY_FORMATS AU)
 endif()
 
+# JUCE generates the native .icns/.ico at configure time. Regenerate it when
+# either source artwork changes during an incremental local build.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/app-icon.png"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/app-icon-small.png")
+
 juce_add_plugin(LibertySpectralStudio
     COMPANY_NAME "Liberty Music Software"
     BUNDLE_ID "com.libertymusicsoftware.spectralstudio"
     PLUGIN_MANUFACTURER_CODE Lbms
     PLUGIN_CODE Lssp
     PRODUCT_NAME "Liberty Spectral Studio"
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/assets/app-icon.png"
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/assets/app-icon-small.png"
     DESCRIPTION "Spectral audio editing and restoration"
     FORMATS ${LIBERTY_FORMATS}
     IS_SYNTH FALSE

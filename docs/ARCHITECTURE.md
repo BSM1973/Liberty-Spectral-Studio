@@ -1,4 +1,13 @@
-# Architecture — 0.1.2
+# Architecture — 0.1.3
+
+## Native application icon
+
+`assets/app-icon.svg` adapts the existing Liberty waveform emblem into an
+application icon. The 1024-pixel and 256-pixel RGBA PNG inputs are supplied
+to JUCE's native icon generation. The macOS application receives an ICNS
+resource referenced by its Info.plist; the Windows executable embeds the
+ICO images as native PE resources. The qualified application bundles and
+executable carry those icons through the Release Center packaging stage.
 
 ## UI and offline engine
 

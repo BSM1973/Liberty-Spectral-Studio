@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <title>Liberty Spectral Studio</title>
+  <desc>Liberty Music Software audio waveform emblem, adapted from the application's original vector logo.</desc>
+  <defs>
+    <linearGradient id="tile" x1="160" y1="96" x2="866" y2="944" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#294657"/>
+      <stop offset="0.48" stop-color="#1A303F"/>
+      <stop offset="1" stop-color="#101D2D"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="160" y1="80" x2="864" y2="944" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7AB1C3" stop-opacity="0.72"/>
+      <stop offset="0.5" stop-color="#3A6376" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#293F51"/>
+    </linearGradient>
+    <linearGradient id="audio" x1="512" y1="224" x2="512" y2="800" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B3F1FF"/>
+      <stop offset="0.45" stop-color="#6CD5ED"/>
+      <stop offset="1" stop-color="#40B5D4"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0" cy="0" r="1" gradientTransform="translate(390 230) rotate(65) scale(730 850)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4D9BB7" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#4D9BB7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="0" y="0" width="1024" height="1024" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+  <rect x="90" y="104" width="844" height="844" rx="190" fill="#020B15" fill-opacity="0.24" filter="url(#shadow)"/>
+  <rect x="80" y="80" width="864" height="864" rx="192" fill="url(#tile)"/>
+  <rect x="80" y="80" width="864" height="864" rx="192" fill="url(#light)"/>
+  <rect x="81.5" y="81.5" width="861" height="861" rx="190.5" stroke="url(#rim)" stroke-width="3"/>
+  <path d="M200 524H824" stroke="#6CD5ED" stroke-opacity="0.28" stroke-width="5" stroke-linecap="round"/>
+  <g stroke="url(#audio)" stroke-width="58" stroke-linecap="round">
+    <path d="M244 452V580"/>
+    <path d="M372 336V688"/>
+    <path d="M512 236V788"/>
+    <path d="M652 356V660"/>
+    <path d="M780 452V596"/>
+  </g>
+</svg>

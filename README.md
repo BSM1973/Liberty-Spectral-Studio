@@ -2,11 +2,17 @@
 
 Éditeur spectral et outil de restauration audio de **Liberty Music Software**.
 
-La version **0.1.2** reconstruit l’interface des six captures fournies : navigateur de modules à gauche, éditeur central, calques et inspecteur à droite, transport en bas, espaces **Édition / Restauration / Séparation / Comparaison**, français et anglais. Le traitement porte sur les véritables échantillons audio. Le fichier de démonstration est un signal synthétique généré localement, pas une voix enregistrée.
+La version **0.1.3** reconstruit l’interface des six captures fournies : navigateur de modules à gauche, éditeur central, calques et inspecteur à droite, transport en bas, espaces **Édition / Restauration / Séparation / Comparaison**, français et anglais. Le traitement porte sur les véritables échantillons audio. Le fichier de démonstration est un signal synthétique généré localement, pas une voix enregistrée.
 
 ![Interface reconstruite de Liberty Spectral Studio](docs/ui-preview.png)
 
-## Nouveautés 0.1.2
+## Nouveautés 0.1.3
+
+- L’application autonome possède une icône native reprenant les cinq barres audio cyan de Liberty Music Software sur fond bleu nuit.
+- L’icône est intégrée aux ressources de l’application macOS et de l’exécutable Windows, pour le Dock, le Finder, l’Explorateur et les raccourcis.
+- Le dessin vectoriel et les fichiers PNG de 1024 et 256 pixels sont conservés dans `assets/` pour les futures adaptations.
+
+## Fonctionnalités conservées de la version 0.1.2
 
 - L’application autonome macOS et Windows dispose d’une commande **Affichage → Plein écran** et d’un bouton dans la barre supérieure. La même commande permet de revenir à la fenêtre normale.
 - La séparation intégrée conserve les composantes **tonales, transitoires et résiduelles**, avec leurs réglages de qualité, d’intensité, d’artefacts et de destination.

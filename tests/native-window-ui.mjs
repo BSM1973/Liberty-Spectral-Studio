@@ -17,7 +17,7 @@ export async function verifyNativeWindowUI(browser, url, wavBase64) {
         Object.defineProperty(navigator, 'platform', { get: () => configuration.platform });
         const listeners = new Map(), commands = [];
         let fullscreen = false, fullscreenTransition = false;
-        const nativeState = () => ({ native: true, version: '0.1.2', standalone: configuration.standalone, fullscreen, fullscreenTransition,
+        const nativeState = () => ({ native: true, version: '0.1.3', standalone: configuration.standalone, fullscreen, fullscreenTransition,
           sampleRate: 48000, outputDb: 0, bypass: false, hasStoredAudio: true, hasStoredReference: false,
           playing: false, position: 0, uiState: { workspace: 'edit' } });
         const emit = (event, payload) => {

@@ -96,6 +96,21 @@ jobs:
         run: cmake -S . -B build -A x64 -DBUILD_TESTING=OFF "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$env:GITHUB_WORKSPACE/.webview2"
       - name: Build plugins and standalone editor
         run: cmake --build build --config Release --parallel 3
+      - name: Verify the native macOS application icon
+        if: runner.os == 'macOS'
+        run: >-
+          python3 scripts/verify_app_icons.py
+          "build/LibertySpectralStudio_artefacts/Release/Standalone/Liberty Spectral Studio.app"
+          --generated-icon "build/LibertySpectralStudio_artefacts/JuceLibraryCode/Icon.icns"
+          --output "dist/stage/Liberty-Spectral-Studio/ICON-VERIFICATION.json"
+      - name: Verify the executable's Windows icon resources
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: >-
+          python scripts/verify_app_icons.py
+          "build/LibertySpectralStudio_artefacts/Release/Standalone/Liberty Spectral Studio.exe"
+          --generated-icon "build/LibertySpectralStudio_artefacts/JuceLibraryCode/icon.ico"
+          --output "dist/stage/Liberty-Spectral-Studio/ICON-VERIFICATION.json"
       - name: Record exact source metadata for the Release Center
         shell: bash
         run: |
